@@ -1,0 +1,63 @@
+import 'package:flutter/foundation.dart';
+
+import '../../../core/json/json_reader.dart';
+import '../../../core/types/money.dart';
+
+@immutable
+class OrderLine {
+  const OrderLine({required this.productName, required this.quantity, required this.unitPrice, required this.lineTotal, this.variantName});
+
+  factory OrderLine.fromJson(Map<String, dynamic> json) => OrderLine(
+        productName: json.str('product_name'),
+        variantName: json.strOrNull('variant_name'),
+        quantity: json.integer('quantity'),
+        unitPrice: Money.fromJson(json.obj('unit_price')),
+        lineTotal: Money.fromJson(json.obj('line_total')),
+      );
+
+  final String productName;
+  final String? variantName;
+  final int quantity;
+  final Money unitPrice;
+  final Money lineTotal;
+}
+
+@immutable
+class OrderTotals {
+  const OrderTotals({required this.subtotal, required this.discount, required this.deliveryCharge, required this.tax, required this.total});
+
+  /// Reads the totals from either an order (`totals: {...}`) or a quote
+  /// (the same keys at the top level).
+  factory OrderTotals.fromJson(Map<String, dynamic> json) => OrderTotals(
+        subtotal: Money.fromJson(json.obj('subtotal')),
+        discount: Money.fromJson(json.obj('discount')),
+        deliveryCharge: Money.fromJson(json.obj('delivery_charge')),
+        tax: Money.fromJson(json.obj('tax')),
+        total: Money.fromJson(json.obj('total')),
+      );
+
+  final Money subtotal;
+  final Money discount;
+  final Money deliveryCharge;
+  final Money tax;
+  final Money total;
+}
+
+/// The server-priced preview checkout shows before placing.
+@immutable
+class OrderQuote {
+  const OrderQuote({required this.lines, required this.totals, required this.expectedTotalPaise});
+
+  factory OrderQuote.fromJson(Map<String, dynamic> json) => OrderQuote(
+        lines: json.list('items', OrderLine.fromJson),
+        totals: OrderTotals.fromJson(json),
+        expectedTotalPaise: json.integer('expected_total_paise'),
+      );
+
+  final List<OrderLine> lines;
+  final OrderTotals totals;
+
+  /// Sent back when placing, so a moved total becomes PRICE_CHANGED instead
+  /// of a silent charge.
+  final int expectedTotalPaise;
+}
