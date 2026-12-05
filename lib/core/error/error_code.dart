@@ -1,0 +1,27 @@
+/// The API's stable error codes (`error.code`). Switch on these, never on the
+/// message - messages are admin-editable. Mirrors `App\Support\Api\ErrorCode`.
+abstract final class ErrorCode {
+  static const validationFailed = 'VALIDATION_FAILED';
+  static const unauthenticated = 'UNAUTHENTICATED';
+  static const forbidden = 'FORBIDDEN';
+  static const notFound = 'NOT_FOUND';
+  static const rateLimited = 'RATE_LIMITED';
+  static const serverError = 'SERVER_ERROR';
+  static const serviceUnavailable = 'SERVICE_UNAVAILABLE';
+  static const firebaseTokenInvalid = 'FIREBASE_TOKEN_INVALID';
+  static const phoneClaimMissing = 'PHONE_CLAIM_MISSING';
+  static const customerDisabled = 'CUSTOMER_DISABLED';
+  static const pinNotServiceable = 'PIN_NOT_SERVICEABLE';
+  static const dateNotEligible = 'DATE_NOT_ELIGIBLE';
+  static const slotUnavailable = 'SLOT_UNAVAILABLE';
+  static const cartEmpty = 'CART_EMPTY';
+  static const variantUnavailable = 'VARIANT_UNAVAILABLE';
+  static const couponInvalid = 'COUPON_INVALID';
+  static const reviewAlreadySubmitted = 'REVIEW_ALREADY_SUBMITTED';
+  static const invalidReviewRating = 'INVALID_REVIEW_RATING';
+  static const invalidContactTopic = 'INVALID_CONTACT_TOPIC';
+  static const priceChanged = 'PRICE_CHANGED';
+  static const illegalStatusTransition = 'ILLEGAL_STATUS_TRANSITION';
+  static const orderNotCancellable = 'ORDER_NOT_CANCELLABLE';
+  static const paymentVerificationFailed = 'PAYMENT_VERIFICATION_FAILED';
+}
