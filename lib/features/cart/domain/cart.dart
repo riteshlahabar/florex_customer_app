@@ -1,0 +1,107 @@
+import 'package:flutter/foundation.dart';
+
+import '../../../core/json/json_reader.dart';
+import '../../../core/types/money.dart';
+
+@immutable
+class CartLine {
+  const CartLine({
+    required this.id,
+    required this.quantity,
+    required this.unitPrice,
+    required this.lineTotal,
+    required this.isAvailable,
+    required this.priceChanged,
+    this.variantId,
+    this.variantName,
+    this.productName,
+    this.productSlug,
+    this.image,
+    this.currentUnitPrice,
+  });
+
+  factory CartLine.fromJson(Map<String, dynamic> json) {
+    final variant = json.objOrNull('variant');
+    final product = variant?.objOrNull('product');
+    return CartLine(
+      id: json.integer('id'),
+      quantity: json.integer('quantity'),
+      variantId: variant?.intOrNull('id'),
+      variantName: variant?.strOrNull('name'),
+      productName: product?.strOrNull('name'),
+      productSlug: product?.strOrNull('slug'),
+      image: product?.strOrNull('image'),
+      unitPrice: Money.fromJson(json.obj('unit_price')),
+      currentUnitPrice: Money.maybe(json['current_unit_price']),
+      priceChanged: json.flag('price_changed'),
+      lineTotal: Money.fromJson(json.obj('line_total')),
+      isAvailable: json.flag('is_available'),
+    );
+  }
+
+  final int id;
+  final int quantity;
+  final int? variantId;
+  final String? variantName;
+  final String? productName;
+  final String? productSlug;
+  final String? image;
+  final Money unitPrice;
+  final Money? currentUnitPrice;
+  final bool priceChanged;
+  final Money lineTotal;
+  final bool isAvailable;
+}
+
+/// A preview, not a bill: the server recalculates at placement.
+@immutable
+class CartTotals {
+  const CartTotals({
+    required this.subtotal,
+    required this.discount,
+    required this.deliveryCharge,
+    required this.tax,
+    required this.total,
+    required this.itemCount,
+  });
+
+  factory CartTotals.fromJson(Map<String, dynamic> json) => CartTotals(
+        subtotal: Money.fromJson(json.obj('subtotal')),
+        discount: Money.fromJson(json.obj('discount')),
+        deliveryCharge: Money.fromJson(json.obj('delivery_charge')),
+        tax: Money.fromJson(json.obj('tax')),
+        total: Money.fromJson(json.obj('total')),
+        itemCount: json.intOrNull('item_count') ?? 0,
+      );
+
+  final Money subtotal;
+  final Money discount;
+  final Money deliveryCharge;
+  final Money tax;
+  final Money total;
+  final int itemCount;
+}
+
+@immutable
+class Cart {
+  const Cart({required this.lines, required this.totals, required this.hasUnavailableItems, this.couponCode, this.couponDescription});
+
+  factory Cart.fromJson(Map<String, dynamic> json) {
+    final coupon = json.objOrNull('coupon');
+    return Cart(
+      lines: json.list('items', CartLine.fromJson),
+      couponCode: coupon?.strOrNull('code'),
+      couponDescription: coupon?.strOrNull('description'),
+      totals: CartTotals.fromJson(json.obj('totals')),
+      hasUnavailableItems: json.flag('has_unavailable_items'),
+    );
+  }
+
+  final List<CartLine> lines;
+  final String? couponCode;
+  final String? couponDescription;
+  final CartTotals totals;
+  final bool hasUnavailableItems;
+
+  bool get isEmpty => lines.isEmpty;
+}
