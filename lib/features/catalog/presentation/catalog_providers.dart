@@ -1,0 +1,32 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/di/core_providers.dart';
+import '../data/catalog_remote_data_source.dart';
+import '../data/catalog_repository_impl.dart';
+import '../domain/catalog_repository.dart';
+import '../domain/category.dart';
+import '../domain/product_detail.dart';
+import '../domain/review_repository.dart';
+
+final catalogRemoteDataSourceProvider =
+    Provider<CatalogRemoteDataSource>((ref) => ApiCatalogRemoteDataSource(ref.watch(apiClientProvider)));
+
+final _catalogRepositoryImplProvider =
+    Provider<CatalogRepositoryImpl>((ref) => CatalogRepositoryImpl(ref.watch(catalogRemoteDataSourceProvider)));
+
+final catalogRepositoryProvider = Provider<CatalogRepository>((ref) => ref.watch(_catalogRepositoryImplProvider));
+
+final reviewRepositoryProvider = Provider<ReviewRepository>((ref) => ref.watch(_catalogRepositoryImplProvider));
+
+final categoriesProvider = FutureProvider<List<Category>>((ref) => ref.watch(catalogRepositoryProvider).categories());
+
+final coloursProvider = FutureProvider<List<Colour>>((ref) => ref.watch(catalogRepositoryProvider).colours());
+
+/// The product page, keyed by slug and kept briefly after leaving it so
+/// going back is instant.
+final productDetailProvider = FutureProvider.autoDispose.family<ProductDetail, String>((ref, slug) {
+  final link = ref.keepAlive();
+  final timer = Future<void>.delayed(const Duration(minutes: 2), link.close);
+  ref.onDispose(() => timer.ignore());
+  return ref.watch(catalogRepositoryProvider).product(slug);
+});
