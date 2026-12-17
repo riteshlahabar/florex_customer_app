@@ -1,4 +1,4 @@
-package com.example.customer_florex_app
+package com.florex.customer
 
 import io.flutter.embedding.android.FlutterActivity
 

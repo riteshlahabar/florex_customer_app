@@ -1,0 +1,166 @@
+import 'package:flutter/material.dart';
+
+import '../../theme/app_colors.dart';
+import '../../theme/app_dimens.dart';
+import '../../theme/app_text_styles.dart';
+
+/// The filled plum call to action.
+///
+/// While [isBusy] it shows a spinner and refuses taps, so a double tap can
+/// never place two orders.
+class PrimaryButton extends StatelessWidget {
+  const PrimaryButton({
+    required this.label,
+    required this.onPressed,
+    this.isBusy = false,
+    this.icon,
+    this.height = AppDimens.buttonHeight,
+    super.key,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool isBusy;
+  final IconData? icon;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: height,
+        child: FilledButton(
+          onPressed: isBusy ? null : onPressed,
+          child: isBusy
+              ? const _Spinner(color: AppColors.card)
+              : _Label(label: label, icon: icon),
+        ),
+      );
+}
+
+/// The white button with a plum outline.
+class SecondaryButton extends StatelessWidget {
+  const SecondaryButton({
+    required this.label,
+    required this.onPressed,
+    this.isBusy = false,
+    this.icon,
+    this.height = AppDimens.buttonHeight,
+    super.key,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool isBusy;
+  final IconData? icon;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: height,
+        child: OutlinedButton(
+          onPressed: isBusy ? null : onPressed,
+          child: isBusy
+              ? const _Spinner(color: AppColors.plum)
+              : _Label(label: label, icon: icon),
+        ),
+      );
+}
+
+/// The 8px pair of actions on a product card ("VIEW" / "ADD TO CART").
+class CardActionButton extends StatelessWidget {
+  const CardActionButton({
+    required this.label,
+    required this.onPressed,
+    this.isFilled = false,
+    this.isBusy = false,
+    super.key,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool isFilled;
+  final bool isBusy;
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground = isFilled ? AppColors.card : AppColors.plum;
+    return SizedBox(
+      height: 30,
+      child: Material(
+        color: isFilled ? AppColors.plum : AppColors.card,
+        shape: const RoundedRectangleBorder(
+          side: BorderSide(color: AppColors.plum),
+          borderRadius: BorderRadius.all(Radius.circular(AppDimens.radiusXs)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: isBusy ? null : onPressed,
+          child: Center(
+            child: isBusy
+                ? _Spinner(color: foreground, size: 12)
+                : Text(
+                    label.toUpperCase(),
+                    style: AppText.buttonSmall.copyWith(color: foreground),
+                    maxLines: 1,
+                    textAlign: TextAlign.center,
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// An inline text link, 10px plum bold, as the design draws "Forgot password?".
+class LinkButton extends StatelessWidget {
+  const LinkButton({required this.label, required this.onPressed, this.color, super.key});
+
+  final String label;
+  final VoidCallback? onPressed;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+        onPressed: onPressed,
+        child: Text(label, style: AppText.link.copyWith(color: color)),
+      );
+}
+
+class _Label extends StatelessWidget {
+  const _Label({required this.label, this.icon});
+
+  final String label;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Text(
+      label.toUpperCase(),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.center,
+    );
+    if (icon == null) return text;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(icon, size: 15),
+        const SizedBox(width: AppDimens.gapSm),
+        Flexible(child: text),
+      ],
+    );
+  }
+}
+
+class _Spinner extends StatelessWidget {
+  const _Spinner({required this.color, this.size = 17});
+
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: size,
+        height: size,
+        child: CircularProgressIndicator(strokeWidth: 2, color: color),
+      );
+}

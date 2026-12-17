@@ -32,22 +32,53 @@ All concrete classes are built in Riverpod providers:
 - `features/<f>/presentation/*_providers.dart` — one private provider builds
   the impl; public providers expose it typed as each interface it implements.
 
-Tests and future integrations (Firebase, FCM, Razorpay) swap a dependency by
+Tests and future integrations (FCM, Razorpay) swap a dependency by
 overriding one provider.
 
 ## Integration seams (waiting on configuration)
 
 | Seam | Interface | Current binding | Replace with |
 |---|---|---|---|
-| Phone OTP | `PhoneAuthProvider` | `UnconfiguredPhoneAuth` (or `LocalDevPhoneAuth` in debug with `FLOREX_LOCAL_OTP`) | Firebase Auth implementation |
 | Push token | `PushTokenProvider` | `NoPushTokenProvider` | FCM implementation |
 | Payment | `PaymentGateway` | `UnavailablePaymentGateway` | Razorpay implementation (backend `/payments` routes are not built yet) |
 
+## Navigation
+
+`features/app/presentation/router/` is the composition root for navigation; it
+is the only place that knows every feature's screens.
+
+Five tabs live in a `StatefulShellRoute` so each keeps its own stack. Every
+other screen is pushed over them and wrapped in `NavScaffold`, which names the
+tab it belongs under:
+
+| Pushed screens | Tab kept lit |
+|---|---|
+| categories, search, offers, product detail | Shop |
+| checkout address / schedule / payment, order placed | Cart |
+| orders, order detail, profile, addresses, notifications, help, CMS page | Account |
+
+So the bottom bar is on **every** screen, not just the five tabs, and it shows
+where the customer is. `NavTab` (`widgets/nav_tabs.dart`) is the single source
+of the tabs' icons, labels and routes; `AppNavBar` is the only thing that reads
+`cartCountProvider`, so the badge is right on a pushed screen too. A new route
+gets the bar by naming its tab in the router - screens stay unaware of it.
+
+The auth screens (welcome, sign-in, sign-in help) are deliberately outside it:
+there is no tab to go to before signing in.
+
+Tapping a tab uses `go`, never `push`, so the bar leaves a pushed screen rather
+than stacking another copy of the tab on top of it. `FlorexNavigation.goTo`
+(`router/navigation.dart`) makes the same distinction for in-page links.
+
 ## Auth and session
 
-1. OTP screen (`OtpViewModel`) → `PhoneAuthProvider` returns a Firebase ID token.
-2. `SessionViewModel.signIn` → `POST /auth/firebase` → Sanctum token stored in secure storage.
-3. `PostSignInTasks` (best effort): merge the guest cart, register the device for push.
+1. `SignInScreen` → `OtpViewModel.sendCode(email)` → `POST /auth/otp/send`. FLOREX emails
+   a one-time code; the response carries the resend cooldown, the code's lifetime and its
+   length (an admin setting, so it is read and not assumed).
+2. The same screen's second step → `OtpViewModel.verify(code, name:)` →
+   `SessionViewModel.signIn` → `POST /auth/otp/verify` → Sanctum token in secure storage.
+   The address is held in the view-model between the steps and is never an editable field
+   on the code step: a code only proves ownership of the address it was sent to.
 4. On start, `SessionViewModel.build` restores the session and refreshes a token expiring within 3 days.
 5. On a 401, `RefreshInterceptor` refreshes once for all concurrent calls; on failure it clears the session and `SessionExpirySignal` drops the app to guest.
 
@@ -72,6 +103,34 @@ flutter run --dart-define=FLOREX_API_BASE_URL=https://api.example.com/api/v1 --d
 Default base URL is `http://127.0.0.1:8000/api/v1` (debug only; release builds refuse http).
 On the Android emulator use `http://10.0.2.2:8000/api/v1`.
 
+## Android build
+
+```
+flutter build apk --release --dart-define=FLOREX_API_BASE_URL=https://<host>/api/v1 --dart-define=FLOREX_APP_VERSION=1.0.0
+```
+
+Verified on a device (Galaxy J6+, Android 10) against a local API over
+`adb reverse tcp:8000 tcp:8000`, which lets the phone use the default
+`http://127.0.0.1:8000/api/v1` and needs no firewall rule or LAN address.
+
+Two manifest facts worth keeping straight:
+
+- `INTERNET` is declared in **`src/main/AndroidManifest.xml`**. The debug and
+  profile manifests also declare it, but those merge only into their own
+  variants - a release build without the main one ships with no network access
+  and every API call fails. `aapt2 dump permissions <apk>` is the check.
+- `usesCleartextTraffic` stays in the **debug** manifest only, so a developer
+  phone can reach an http API while a release build cannot. `AppConfig`'s
+  `assertSecureBaseUrl` refuses a non-HTTPS base URL outside debug as well.
+
+The app id is **`com.florex.customer`** on both platforms: Android
+`namespace`/`applicationId` plus the Kotlin package, and the iOS
+`PRODUCT_BUNDLE_IDENTIFIER` (tests are `com.florex.customer.RunnerTests`). It is
+the app's identity for signing, Firebase registration and the installed-app
+upgrade path, so it must not change again after the first signed build - and a
+Firebase `google-services.json` has to be registered against this id, not the
+`com.example` one Flutter generated.
+
 ## Security
 
 - HTTPS enforced outside debug; tokens in secure storage; debug-only, sanitized logs.
@@ -95,3 +154,16 @@ flutter analyze
 adapter (bearer, cart token, single-flight refresh, failed refresh).
 `test/features` — repositories against a mocked `ApiClient`, view-models with
 provider overrides.
+`test/features/app` — the bottom bar: `nav_scaffold_test.dart` covers the
+wrapper, and `router_bottom_nav_test.dart` walks the **real** route table from
+`appRouterProvider`, so a screen added later without naming its tab fails there
+rather than shipping with no bar.
+
+Two things that test file has to work around, both deliberate app behaviour:
+
+- `ProviderContainer` is built with `retry: retryOnlyNetworkFailures`, as
+  `main.dart` does. Without it Riverpod retries a parse failure on a timer that
+  outlives the test.
+- `productDetailProvider` keeps its slug alive for two minutes with a
+  `Future.delayed` that `ignore()` does not cancel, so each test pumps past it
+  before finishing.

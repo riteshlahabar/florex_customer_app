@@ -21,8 +21,9 @@ class CartLine {
   });
 
   factory CartLine.fromJson(Map<String, dynamic> json) {
+    // `variant` and `product` are siblings on a cart item, not nested.
     final variant = json.objOrNull('variant');
-    final product = variant?.objOrNull('product');
+    final product = json.objOrNull('product');
     return CartLine(
       id: json.integer('id'),
       quantity: json.integer('quantity'),

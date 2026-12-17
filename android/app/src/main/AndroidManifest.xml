@@ -1,6 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The app talks to the FLOREX API on every screen. This belongs in the
+         main manifest, not only in the debug one: the debug and profile
+         manifests are merged for those variants alone, so a release build
+         without this line ships with no network access at all and every
+         call fails. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
     <application
-        android:label="customer_florex_app"
+        android:label="Florex"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

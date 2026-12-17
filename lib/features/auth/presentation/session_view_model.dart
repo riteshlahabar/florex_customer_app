@@ -6,6 +6,7 @@ import '../../../core/di/core_providers.dart';
 import '../../../core/error/failure.dart';
 import '../../cart/presentation/cart_view_model.dart';
 import '../../notifications/presentation/notification_providers.dart';
+import '../domain/sign_in_mode.dart';
 import '../domain/user.dart';
 import 'auth_providers.dart';
 
@@ -27,11 +28,15 @@ class SessionViewModel extends AsyncNotifier<User?> {
     }
   }
 
-  /// Exchanges a verified Firebase ID token for a session.
-  Future<void> signIn(String firebaseIdToken, {String? name}) async {
+  /// Exchanges a verified one-time code for a session.
+  ///
+  /// [email] must be the address the code was emailed to; the server checks
+  /// the pair and issues the session for its own verified address, not for
+  /// whatever this call claims.
+  Future<void> signIn({required String email, required String code, required SignInMode mode, String? name}) async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
-      final user = await ref.read(authRepositoryProvider).signIn(firebaseIdToken, name: name);
+      final user = await ref.read(authRepositoryProvider).verifyOtp(email: email, code: code, mode: mode, name: name);
       await ref.read(postSignInTasksProvider).run();
       ref.invalidate(cartViewModelProvider);
       return user;

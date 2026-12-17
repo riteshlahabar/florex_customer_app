@@ -3,7 +3,10 @@ import 'package:customer_florex_app/core/network/api_response.dart';
 import 'package:customer_florex_app/core/network/session_expiry.dart';
 import 'package:customer_florex_app/core/types/money.dart';
 import 'package:customer_florex_app/core/di/core_providers.dart';
+import 'package:customer_florex_app/features/auth/domain/auth_error_codes.dart';
+import 'package:customer_florex_app/features/auth/domain/sign_in_mode.dart';
 import 'package:customer_florex_app/features/auth/domain/auth_repository.dart';
+import 'package:customer_florex_app/features/auth/domain/otp_challenge.dart';
 import 'package:customer_florex_app/features/auth/domain/user.dart';
 import 'package:customer_florex_app/features/auth/presentation/auth_providers.dart';
 import 'package:customer_florex_app/features/auth/presentation/otp_view_model.dart';
@@ -46,7 +49,10 @@ const details = CheckoutDetails(
 );
 
 void main() {
-  setUpAll(() => registerFallbackValue(details));
+  setUpAll(() {
+    registerFallbackValue(details);
+    registerFallbackValue(SignInMode.login);
+  });
 
   test('a refused coupon returns a failure and keeps the cart on screen', () async {
     final cart = MockCart();
@@ -65,9 +71,16 @@ void main() {
   test('PRICE_CHANGED at placement re-quotes and keeps the failure for the customer', () async {
     final checkout = MockCheckout();
     var quotes = 0;
-    when(() => checkout.quote(any())).thenAnswer((_) async => OrderQuote.fromJson(quoteJson(++quotes == 1 ? 49900 : 59900)));
-    when(() => checkout.place(any(), expectedTotalPaise: any(named: 'expectedTotalPaise')))
-        .thenThrow(const PriceChangedFailure('Prices changed.', expected: Money(paise: 49900, display: '₹499'), actual: Money(paise: 59900, display: '₹599')));
+    when(
+      () => checkout.quote(any()),
+    ).thenAnswer((_) async => OrderQuote.fromJson(quoteJson(++quotes == 1 ? 49900 : 59900)));
+    when(() => checkout.place(any(), expectedTotalPaise: any(named: 'expectedTotalPaise'))).thenThrow(
+      const PriceChangedFailure(
+        'Prices changed.',
+        expected: Money(paise: 49900, display: '₹499'),
+        actual: Money(paise: 59900, display: '₹599'),
+      ),
+    );
     final container = ProviderContainer.test(overrides: [checkoutRepositoryProvider.overrideWithValue(checkout)]);
     final sub = container.listen(checkoutViewModelProvider, (_, _) {});
     final vm = container.read(checkoutViewModelProvider.notifier);
@@ -91,11 +104,13 @@ void main() {
       profile = MockProfile();
     });
 
-    ProviderContainer containerWith(SessionExpirySignal expiry) => ProviderContainer.test(overrides: [
-          authRepositoryProvider.overrideWithValue(auth),
-          profileRepositoryProvider.overrideWithValue(profile),
-          sessionExpiryProvider.overrideWithValue(expiry),
-        ]);
+    ProviderContainer containerWith(SessionExpirySignal expiry) => ProviderContainer.test(
+      overrides: [
+        authRepositoryProvider.overrideWithValue(auth),
+        profileRepositoryProvider.overrideWithValue(profile),
+        sessionExpiryProvider.overrideWithValue(expiry),
+      ],
+    );
 
     test('restores the signed-in customer and drops to guest on expiry', () async {
       when(auth.hasSession).thenAnswer((_) async => true);
@@ -105,7 +120,7 @@ void main() {
       final container = containerWith(expiry);
       container.listen(sessionViewModelProvider, (_, _) {});
 
-      expect((await container.read(sessionViewModelProvider.future))!.phone, '9876543210');
+      expect((await container.read(sessionViewModelProvider.future))!.email, 'asha@example.com');
       expect(container.read(isSignedInProvider), isTrue);
 
       expiry.notify();
@@ -122,16 +137,149 @@ void main() {
     });
   });
 
-  test('the OTP screen validates the phone and code before any call', () async {
-    final container = ProviderContainer.test();
-    final vm = container.read(otpViewModelProvider.notifier);
+  group('sign-in', () {
+    final auth = MockAuth();
 
-    await vm.sendCode('12345');
-    expect((container.read(otpViewModelProvider).failure as ValidationFailure).firstErrorFor('phone'), isNotNull);
+    ProviderContainer containerWith() =>
+        ProviderContainer.test(overrides: [authRepositoryProvider.overrideWithValue(auth)]);
 
-    await vm.verify('12');
-    expect((container.read(otpViewModelProvider).failure as ValidationFailure).firstErrorFor('code'), isNotNull);
-    expect(container.read(otpViewModelProvider).step, OtpStep.enterPhone);
+    test('the address and the code are checked before any call is made', () async {
+      when(() => auth.requestOtp(any())).thenAnswer(
+        (_) async =>
+            const OtpChallenge(resendIn: Duration(seconds: 60), expiresIn: Duration(minutes: 10), codeLength: 6),
+      );
+
+      final container = containerWith();
+      final vm = container.read(otpViewModelProvider.notifier);
+
+      await vm.sendCode('not-an-address');
+      expect((container.read(otpViewModelProvider).failure as ValidationFailure).firstErrorFor('email'), isNotNull);
+      verifyNever(() => auth.requestOtp(any()));
+
+      // The code is only checked once there is an address it belongs to -
+      // which is exactly when the screen shows the code field.
+      await vm.sendCode('asha@example.com');
+      await vm.verify('12');
+      expect((container.read(otpViewModelProvider).failure as ValidationFailure).firstErrorFor('code'), isNotNull);
+      verifyNever(
+        () => auth.verifyOtp(
+          email: any(named: 'email'),
+          code: any(named: 'code'),
+          mode: any(named: 'mode'),
+          name: any(named: 'name'),
+        ),
+      );
+      expect(container.read(otpViewModelProvider).step, OtpStep.enterCode);
+    });
+
+    test('verifying with no address in hand starts the flow again', () async {
+      final container = containerWith();
+      final vm = container.read(otpViewModelProvider.notifier);
+
+      // Defensive: the code screen cannot be reached without an address, so
+      // this is the state restored into a dead end rather than a user action.
+      await vm.verify('123456');
+
+      expect(container.read(otpViewModelProvider).step, OtpStep.enterEmail);
+      verifyNever(
+        () => auth.verifyOtp(
+          email: any(named: 'email'),
+          code: any(named: 'code'),
+          mode: any(named: 'mode'),
+          name: any(named: 'name'),
+        ),
+      );
+    });
+
+    test('a sent code carries the server window into the state', () async {
+      when(() => auth.requestOtp(any())).thenAnswer(
+        (_) async =>
+            const OtpChallenge(resendIn: Duration(seconds: 30), expiresIn: Duration(minutes: 7), codeLength: 5),
+      );
+
+      final container = containerWith();
+      await container.read(otpViewModelProvider.notifier).sendCode(' Asha@Example.com ');
+      final state = container.read(otpViewModelProvider);
+
+      expect(state.step, OtpStep.enterCode);
+      expect(state.email, 'Asha@Example.com');
+      expect(state.codeLength, 5);
+      expect(state.expiresIn, const Duration(minutes: 7));
+      // The resend button stays down for as long as the server said.
+      expect(state.resendIn, 30);
+      expect(state.canResend, isFalse);
+    });
+
+    test('the code length is the servers, so a 5-digit code is accepted', () async {
+      when(() => auth.requestOtp(any())).thenAnswer(
+        (_) async =>
+            const OtpChallenge(resendIn: Duration(seconds: 30), expiresIn: Duration(minutes: 10), codeLength: 5),
+      );
+
+      final container = containerWith();
+      final vm = container.read(otpViewModelProvider.notifier);
+      await vm.sendCode('asha@example.com');
+
+      // Six digits is now the wrong length, and five is right.
+      await vm.verify('123456');
+      expect(container.read(otpViewModelProvider).failure, isA<ValidationFailure>());
+
+      await vm.verify('12345');
+      expect(container.read(otpViewModelProvider).fieldError('code'), isNull);
+    });
+
+    test('a refused send keeps the resend button down for the servers wait', () async {
+      when(
+        () => auth.requestOtp(any()),
+      ).thenThrow(const RateLimitedFailure('Please wait.', retryAfter: Duration(seconds: 41)));
+
+      final container = containerWith();
+      await container.read(otpViewModelProvider.notifier).sendCode('asha@example.com');
+      final state = container.read(otpViewModelProvider);
+
+      expect(state.resendIn, 41);
+      expect(state.canResend, isFalse);
+      // The message survives the cooldown write that follows it.
+      expect(state.failure, isA<RateLimitedFailure>());
+    });
+
+    test('an expired code asks for a new one instead of another try', () async {
+      when(() => auth.requestOtp(any())).thenAnswer(
+        (_) async =>
+            const OtpChallenge(resendIn: Duration(seconds: 1), expiresIn: Duration(minutes: 10), codeLength: 6),
+      );
+      when(
+        () => auth.verifyOtp(
+          email: any(named: 'email'),
+          code: any(named: 'code'),
+          mode: any(named: 'mode'),
+          name: any(named: 'name'),
+        ),
+      ).thenThrow(const BusinessRuleFailure(AuthErrorCodes.otpExpired, 'That code has expired.'));
+
+      final container = containerWith();
+      container.listen(sessionViewModelProvider, (_, _) {});
+      final vm = container.read(otpViewModelProvider.notifier);
+      await vm.sendCode('asha@example.com');
+      await vm.verify('123456');
+
+      expect(container.read(otpViewModelProvider).needsNewCode, isTrue);
+    });
+
+    test('starting again forgets the address', () async {
+      when(() => auth.requestOtp(any())).thenAnswer(
+        (_) async =>
+            const OtpChallenge(resendIn: Duration(seconds: 1), expiresIn: Duration(minutes: 10), codeLength: 6),
+      );
+
+      final container = containerWith();
+      final vm = container.read(otpViewModelProvider.notifier);
+      await vm.sendCode('asha@example.com');
+      vm.restart();
+
+      expect(container.read(otpViewModelProvider).email, isNull);
+      expect(container.read(otpViewModelProvider).step, OtpStep.enterEmail);
+    });
   });
 
   test('a paged list appends the next page and stops at the last one', () async {

@@ -1,0 +1,92 @@
+/// Every route path and name in one place, so no screen builds a URL by hand.
+///
+/// Paths are deep-linkable: a product is `/product/<slug>`, an order is
+/// `/orders/<number>`. Path segments built from input are validated by the
+/// repositories before they reach a URL, as the security rules require.
+abstract final class Routes {
+  // Entry and auth.
+  static const splash = '/';
+  static const welcome = '/welcome';
+  static const signIn = '/sign-in';
+  static const signUp = '/sign-up';
+  static const signInHelp = '/sign-in/help';
+
+  // The five bottom-bar tabs.
+  static const home = '/home';
+  static const shop = '/shop';
+  static const wishlist = '/wishlist';
+  static const cart = '/cart';
+  static const account = '/account';
+
+  // Catalog.
+  static const categories = '/categories';
+  static const search = '/search';
+  static const offers = '/offers';
+
+  /// `/product/:slug`
+  static const product = '/product';
+  static String productOf(String slug) => '$product/$slug';
+
+  /// `/shop?category=<slug>` keeps the listing on its tab while filtered.
+  static String shopInCategory(String slug) => '$shop?category=$slug';
+
+  // Checkout.
+  static const checkout = '/checkout';
+  static const checkoutAddress = '/checkout/address';
+  static const checkoutAddressNew = '/checkout/address/new';
+  static String checkoutAddressEdit(int id) => '/checkout/address/$id';
+  static const checkoutSchedule = '/checkout/schedule';
+  static const checkoutPayment = '/checkout/payment';
+
+  /// `/order-placed/:number`
+  static const orderPlaced = '/order-placed';
+  static String orderPlacedOf(String number) => '$orderPlaced/$number';
+
+  // Orders.
+  static const orders = '/orders';
+  static String orderOf(String number) => '$orders/$number';
+
+  // Account.
+  static const profile = '/account/profile';
+  static const addresses = '/account/addresses';
+  static const addressNew = '/account/addresses/new';
+  static String addressEdit(int id) => '/account/addresses/$id';
+  static const notifications = '/account/notifications';
+  static const help = '/account/help';
+
+  /// `/page/:slug` for a CMS page (terms, privacy, about).
+  static const page = '/page';
+  static String pageOf(String slug) => '$page/$slug';
+}
+
+/// Named routes, used where a name reads better than a path.
+abstract final class RouteNames {
+  static const splash = 'splash';
+  static const welcome = 'welcome';
+  static const signIn = 'signIn';
+  static const signUp = 'signUp';
+  static const signInHelp = 'signInHelp';
+  static const home = 'home';
+  static const shop = 'shop';
+  static const wishlist = 'wishlist';
+  static const cart = 'cart';
+  static const account = 'account';
+  static const categories = 'categories';
+  static const search = 'search';
+  static const offers = 'offers';
+  static const product = 'product';
+  static const checkout = 'checkout';
+  static const checkoutAddress = 'checkoutAddress';
+  static const checkoutAddressForm = 'checkoutAddressForm';
+  static const checkoutSchedule = 'checkoutSchedule';
+  static const checkoutPayment = 'checkoutPayment';
+  static const orderPlaced = 'orderPlaced';
+  static const orders = 'orders';
+  static const orderDetails = 'orderDetails';
+  static const profile = 'profile';
+  static const addresses = 'addresses';
+  static const addressForm = 'addressForm';
+  static const notifications = 'notifications';
+  static const help = 'help';
+  static const page = 'contentPage';
+}

@@ -96,18 +96,21 @@ providers, never its `data/`.
 
 - HTTPS only outside debug: `assertSecureBaseUrl` throws on a plain-http base URL in release.
 - No secrets in code. Config comes from `--dart-define` (`FLOREX_API_BASE_URL`,
-  `FLOREX_APP_VERSION`, `FLOREX_LOCAL_OTP`). Firebase config files are not committed.
+  `FLOREX_APP_VERSION`). Firebase config files (FCM only) are not committed.
 - Tokens live only in `flutter_secure_storage` (Keychain / EncryptedSharedPreferences), never SharedPreferences or logs.
 - Logging is debug-only and prints method, path and status — never headers,
-  bodies, tokens or phone numbers.
+  bodies, tokens, email addresses or sign-in codes.
 - Path segments built from input are validated first (order number, slug, PIN) so nothing odd reaches a URL.
 - The guest cart token is accepted only if it is 40 alphanumeric characters, and is sent only on `/cart*`.
 - On a 401 the token is refreshed once (single-flight) and the call replayed; a failed refresh clears the session and signs out.
 - The client never decides prices or payment success: totals come from the
   server, placing sends the quoted total back (PRICE_CHANGED on mismatch), and
   an order stays "pending payment" until the server confirms it.
-- `LocalDevPhoneAuth` (fake OTP 123456) is used only when `kDebugMode` and
-  `--dart-define=FLOREX_LOCAL_OTP=true`; the backend accepts it only in its local environment.
+- **There is no sign-in bypass in the app.** FLOREX emails the one-time code, so a
+  developer machine exercises the real path: with `MAIL_MAILER=log` the backend writes
+  the code to its own log. Nothing in the auth flow behaves differently in debug.
+- The code length is read from the server (`code_length`), never hardcoded: it is an
+  admin setting, and a fixed six would reject every code the day it changes.
 - Certificate pinning is an option, not on yet: see ARCHITECTURE.md → Security.
 
 ## Limits and style

@@ -4,6 +4,7 @@ import 'package:customer_florex_app/core/network/token_refresher.dart';
 import 'package:customer_florex_app/core/storage/cart_token_store.dart';
 import 'package:customer_florex_app/core/storage/secure_store.dart';
 import 'package:customer_florex_app/core/storage/session_store.dart';
+import 'package:customer_florex_app/features/auth/domain/sign_in_mode.dart';
 import 'package:customer_florex_app/features/auth/data/auth_repository_impl.dart';
 import 'package:customer_florex_app/features/cart/data/cart_repository_impl.dart';
 import 'package:customer_florex_app/features/content/data/content_repository_impl.dart';
@@ -55,20 +56,76 @@ void main() {
   });
 
   group('auth', () {
-    test('sign-in stores the session and returns the user', () async {
+    test('asking for a code returns the window the screen counts down', () async {
       final sessions = SecureSessionStore(store);
-      when(() => api.post('/auth/firebase', body: any(named: 'body'))).thenAnswer((_) async => ok({
-            'token': 'sanctum-token',
-            'expires_at_iso': '2027-01-01T00:00:00+05:30',
-            'user': userJson(),
-          }));
+      when(
+        () => api.post('/auth/otp/send', body: any(named: 'body')),
+      ).thenAnswer((_) async => ok({'resend_in': 45, 'expires_in_minutes': 7, 'code_length': 5}));
 
-      final user = await AuthRepositoryImpl(api: api, sessions: sessions, refresher: MockRefresher())
-          .signIn('firebase-id-token', name: '  Asha ');
+      final challenge = await AuthRepositoryImpl(
+        api: api,
+        sessions: sessions,
+        refresher: MockRefresher(),
+      ).requestOtp('  Asha@Example.com  ');
 
-      expect(user.phone, '9876543210');
+      expect(challenge.resendIn, const Duration(seconds: 45));
+      expect(challenge.expiresIn, const Duration(minutes: 7));
+      // Read, never assumed: the admin can change the length.
+      expect(challenge.codeLength, 5);
+      verify(() => api.post('/auth/otp/send', body: {'email': 'Asha@Example.com'})).called(1);
+    });
+
+    test('verifying a code stores the session and returns the user', () async {
+      final sessions = SecureSessionStore(store);
+      when(() => api.post('/auth/otp/verify', body: any(named: 'body'))).thenAnswer(
+        (_) async => ok({'token': 'sanctum-token', 'expires_at_iso': '2027-01-01T00:00:00+05:30', 'user': userJson()}),
+      );
+
+      final user = await AuthRepositoryImpl(
+        api: api,
+        sessions: sessions,
+        refresher: MockRefresher(),
+      ).verifyOtp(email: 'asha@example.com', code: ' 123456 ', mode: SignInMode.signup, name: '  Asha ');
+
+      expect(user.email, 'asha@example.com');
+      expect(user.phone, isNull);
       expect((await sessions.read())!.token, 'sanctum-token');
-      verify(() => api.post('/auth/firebase', body: {'id_token': 'firebase-id-token', 'name': 'Asha'})).called(1);
+      verify(
+        () => api.post(
+          '/auth/otp/verify',
+          body: {'email': 'asha@example.com', 'code': '123456', 'mode': 'signup', 'name': 'Asha'},
+        ),
+      ).called(1);
+    });
+
+    test('a login sends the mode and never a name', () async {
+      final sessions = SecureSessionStore(store);
+      when(
+        () => api.post('/auth/otp/verify', body: any(named: 'body')),
+      ).thenAnswer((_) async => ok({'token': 't', 'expires_at_iso': '2027-01-01T00:00:00+05:30', 'user': userJson()}));
+
+      await AuthRepositoryImpl(
+        api: api,
+        sessions: sessions,
+        refresher: MockRefresher(),
+      ).verifyOtp(email: 'asha@example.com', code: '123456', mode: SignInMode.login, name: 'Asha');
+
+      verify(
+        () => api.post('/auth/otp/verify', body: {'email': 'asha@example.com', 'code': '123456', 'mode': 'login'}),
+      ).called(1);
+    });
+
+    test('a profile edit sends the name and phone, never the email identity', () async {
+      final sessions = SecureSessionStore(store);
+      when(() => api.patch('/me', body: any(named: 'body'))).thenAnswer((_) async => ok(userJson()));
+
+      await AuthRepositoryImpl(
+        api: api,
+        sessions: sessions,
+        refresher: MockRefresher(),
+      ).update(name: ' Asha K ', phone: ' 9822001100 ');
+
+      verify(() => api.patch('/me', body: {'name': 'Asha K', 'phone': '9822001100'})).called(1);
     });
 
     test('sign-out clears the local session even when the server call fails', () async {
@@ -100,10 +157,17 @@ void main() {
   });
 
   test('home drops section types this app version does not know', () async {
-    when(() => api.get('/content/home')).thenAnswer((_) async => ok([
-          {'id': 1, 'type': 'rich_text', 'title': 'Hello', 'config': {'html': '<p>x</p>'}},
-          {'id': 2, 'type': 'hologram', 'title': 'Future'},
-        ]));
+    when(() => api.get('/content/home')).thenAnswer(
+      (_) async => ok([
+        {
+          'id': 1,
+          'type': 'rich_text',
+          'title': 'Hello',
+          'config': {'html': '<p>x</p>'},
+        },
+        {'id': 2, 'type': 'hologram', 'title': 'Future'},
+      ]),
+    );
 
     final sections = await ContentRepositoryImpl(api).home();
 
@@ -119,10 +183,7 @@ void main() {
   });
 
   test('an invalid PIN code fails locally with a field error', () async {
-    await expectLater(
-      DeliveryRepositoryImpl(api).checkPincode('12ab'),
-      throwsA(isA<ValidationFailure>()),
-    );
+    await expectLater(DeliveryRepositoryImpl(api).checkPincode('12ab'), throwsA(isA<ValidationFailure>()));
     verifyZeroInteractions(api);
   });
 }

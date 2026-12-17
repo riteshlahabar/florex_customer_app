@@ -23,7 +23,7 @@ class AppConfig {
   factory AppConfig.fromEnvironment({required String platform}) {
     const baseUrl = String.fromEnvironment(
       'FLOREX_API_BASE_URL',
-      defaultValue: 'http://127.0.0.1:8000/api/v1',
+      defaultValue: 'https://florex.turnkeyinfotech.live/api/v1',
     );
     const version = String.fromEnvironment('FLOREX_APP_VERSION', defaultValue: '1.0.0');
 

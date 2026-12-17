@@ -61,9 +61,12 @@ class CheckoutViewModel extends Notifier<CheckoutState> {
       final order = await ref
           .read(checkoutRepositoryProvider)
           .place(details, expectedTotalPaise: quote.expectedTotalPaise);
+      // The server consumes the cart the moment the order is created, paid or
+      // not - so the cart is refreshed here rather than after payment, or an
+      // abandoned payment would leave a cart badge the server no longer has.
+      ref.invalidate(cartViewModelProvider);
       state = state.copyWith(step: CheckoutStep.awaitingPayment, order: order);
       await ref.read(paymentGatewayProvider).pay(order);
-      ref.invalidate(cartViewModelProvider);
       state = state.copyWith(step: CheckoutStep.done);
     } on PriceChangedFailure catch (failure) {
       // Re-quote so the customer sees, and confirms, the new figures.

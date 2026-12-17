@@ -8,8 +8,14 @@ abstract final class ErrorCode {
   static const rateLimited = 'RATE_LIMITED';
   static const serverError = 'SERVER_ERROR';
   static const serviceUnavailable = 'SERVICE_UNAVAILABLE';
-  static const firebaseTokenInvalid = 'FIREBASE_TOKEN_INVALID';
-  static const phoneClaimMissing = 'PHONE_CLAIM_MISSING';
+  /// Email sign-in: FLOREX generates the code and emails it.
+  static const otpInvalid = 'OTP_INVALID';
+  static const otpExpired = 'OTP_EXPIRED';
+  static const otpAttemptsExceeded = 'OTP_ATTEMPTS_EXCEEDED';
+
+  /// Carries `error.retry_after`, in seconds, instead of a Retry-After header.
+  static const otpThrottled = 'OTP_THROTTLED';
+
   static const customerDisabled = 'CUSTOMER_DISABLED';
   static const pinNotServiceable = 'PIN_NOT_SERVICEABLE';
   static const dateNotEligible = 'DATE_NOT_ELIGIBLE';

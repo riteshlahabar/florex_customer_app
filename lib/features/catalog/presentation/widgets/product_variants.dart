@@ -1,0 +1,115 @@
+import 'package:flutter/material.dart';
+
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_dimens.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../domain/product.dart';
+
+/// "Choose your bouquet": the variant tiles, three to a row.
+///
+/// Only drawn when a product has more than one variant - a single-variant
+/// product has no choice to offer.
+class ProductVariants extends StatelessWidget {
+  const ProductVariants({
+    required this.variants,
+    required this.selectedId,
+    required this.onSelect,
+    this.label = 'Choose your bouquet',
+    super.key,
+  });
+
+  final List<ProductVariant> variants;
+  final int? selectedId;
+  final ValueChanged<ProductVariant> onSelect;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    if (variants.length < 2) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: AppDimens.gapLg, bottom: 10),
+          child: Text(
+            label,
+            style: AppText.caption.copyWith(
+              color: const Color(0xFF51424B),
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          itemCount: variants.length,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            crossAxisSpacing: AppDimens.gapSm,
+            mainAxisSpacing: AppDimens.gapSm,
+            mainAxisExtent: 62,
+          ),
+          itemBuilder: (_, i) => _VariantTile(
+            variant: variants[i],
+            isSelected: variants[i].id == selectedId,
+            onTap: () => onSelect(variants[i]),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _VariantTile extends StatelessWidget {
+  const _VariantTile({required this.variant, required this.isSelected, required this.onTap});
+
+  final ProductVariant variant;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6),
+          decoration: BoxDecoration(
+            color: isSelected ? const Color(0xFFFFF8FB) : AppColors.card,
+            border: Border.all(
+              color: isSelected ? AppColors.plum : AppColors.line,
+              width: isSelected ? 1.5 : 1,
+            ),
+            borderRadius: BorderRadius.circular(5),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Center(
+                  child: Text(
+                    variant.name,
+                    style: AppText.nano.copyWith(
+                      color: const Color(0xFF695963),
+                      letterSpacing: 0,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+              Text(
+                variant.price?.display ?? '—',
+                style: AppText.caption.copyWith(
+                  color: AppColors.plum,
+                  fontWeight: FontWeight.w700,
+                ),
+                maxLines: 1,
+              ),
+            ],
+          ),
+        ),
+      );
+}

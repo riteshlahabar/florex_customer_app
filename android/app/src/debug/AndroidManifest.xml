@@ -1,7 +1,14 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- The INTERNET permission is required for development. Specifically,
          the Flutter tool needs it to communicate with the running application
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+
+    <!-- Debug builds only, so a developer phone can reach an API server on
+         the LAN over plain HTTP. Release builds never get this: the manifest
+         merger only applies it to the debug variant, and AppConfig's
+         assertSecureBaseUrl refuses a non-HTTPS base URL outside debug. -->
+    <application android:usesCleartextTraffic="true" tools:ignore="UnusedAttribute" />
 </manifest>

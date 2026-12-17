@@ -53,6 +53,12 @@ class ErrorMapper {
       ErrorCode.notFound => const NotFoundFailure(),
       ErrorCode.validationFailed => ValidationFailure(message ?? 'Please check the highlighted fields.', fieldErrors: fields),
       ErrorCode.rateLimited => RateLimitedFailure(message ?? 'Too many attempts. Please wait a moment.', retryAfter: _retryAfter(headers)),
+      // A throttled sign-in code is a wait, not a form error: the cooldown
+      // comes in the body as `error.retry_after` seconds, not in a header.
+      ErrorCode.otpThrottled => RateLimitedFailure(
+          message ?? 'A code was just sent. Please wait before asking for another.',
+          retryAfter: _retryAfterSeconds(error['retry_after']) ?? _retryAfter(headers),
+        ),
       ErrorCode.serviceUnavailable => ServiceUnavailableFailure(message ?? 'This is not available right now.'),
       ErrorCode.serverError || ErrorCode.forbidden => const UnexpectedFailure(),
       '' => _byStatus(status, headers),
@@ -75,6 +81,12 @@ class ErrorMapper {
         if (entry.key is String && entry.value is List)
           entry.key as String: (entry.value as List).whereType<String>().toList(growable: false),
     };
+  }
+
+  /// `error.retry_after`, a number of seconds in the error body.
+  Duration? _retryAfterSeconds(Object? raw) {
+    final seconds = raw is num ? raw.toInt() : int.tryParse('$raw');
+    return seconds == null || seconds <= 0 ? null : Duration(seconds: seconds);
   }
 
   Duration? _retryAfter(Headers? headers) {

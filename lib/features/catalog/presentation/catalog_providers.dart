@@ -30,3 +30,12 @@ final productDetailProvider = FutureProvider.autoDispose.family<ProductDetail, S
   ref.onDispose(() => timer.ignore());
   return ref.watch(catalogRepositoryProvider).product(slug);
 });
+
+/// Every category, parents and children, flattened: what the filter chips and
+/// a `?category=<slug>` deep link both need.
+final categoriesFlatProvider = FutureProvider<List<Category>>((ref) async {
+  final tree = await ref.watch(categoriesProvider.future);
+  return [
+    for (final parent in tree) ...[parent, ...parent.children],
+  ];
+});

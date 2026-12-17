@@ -7,7 +7,10 @@ Map<String, dynamic> cartJson({int itemCount = 1, int totalPaise = 49900}) => {
         {
           'id': 7,
           'quantity': itemCount,
-          'variant': {'id': 3, 'name': '12 stems', 'product': {'name': 'Red Roses', 'slug': 'red-roses', 'image': null}},
+          // `variant` and `product` are siblings on a cart item, as the API
+          // sends them - verified against a running server.
+          'variant': {'id': 3, 'name': '12 stems', 'sku': 'FLO-ROSE-012'},
+          'product': {'id': 5, 'name': 'Red Roses', 'slug': 'red-roses', 'image': null},
           'unit_price': money(49900),
           'current_unit_price': money(49900),
           'price_changed': false,
@@ -27,7 +30,7 @@ Map<String, dynamic> cartJson({int itemCount = 1, int totalPaise = 49900}) => {
       'has_unavailable_items': false,
     };
 
-Map<String, dynamic> userJson() => {'id': 1, 'name': 'Asha', 'phone': '9876543210', 'email': null};
+Map<String, dynamic> userJson() => {'id': 1, 'name': 'Asha', 'email': 'asha@example.com', 'phone': null};
 
 Map<String, dynamic> quoteJson(int expectedTotalPaise) => {
       'items': [],
