@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/error/failure.dart';
 import '../../../../core/presentation/widgets/florex_buttons.dart';
 import '../../../../core/presentation/widgets/notice_strip.dart';
 import '../../../../core/presentation/widgets/toast.dart';
@@ -52,16 +53,24 @@ class _OrderCancellationState extends ConsumerState<OrderCancellation> {
     );
     if (confirmed != true || !mounted) return;
 
+    // Taken before the call: the refreshed order redraws this part of the
+    // screen, and the confirmation must still reach the customer if this
+    // widget has gone by the time the server answers.
+    final messenger = ScaffoldMessenger.of(context);
+    final number = _order.orderNumber;
     setState(() => _isBusy = true);
-    final result = await ref.read(orderDetailViewModelProvider(_order.orderNumber).notifier).cancel();
-    if (!mounted) return;
-    setState(() => _isBusy = false);
-    reportMutation(
-      context,
-      result.failure,
-      // What the server did, not what was asked: processing may have started
-      // since this screen loaded, which turns a cancellation into a request.
-      successMessage: result.isCancelled ? 'Order cancelled' : 'Cancellation request sent to FLOREX',
+    final result = await ref.read(orderDetailViewModelProvider(number).notifier).cancel();
+    if (mounted) setState(() => _isBusy = false);
+
+    if (result.failure case final Failure failure) {
+      if (mounted) showFailureToast(context, failure);
+      return;
+    }
+    // What the server did, not what was asked: processing may have started
+    // since this screen loaded, which turns a cancellation into a request.
+    showToastOn(
+      messenger,
+      result.isCancelled ? 'Order $number cancelled.' : 'Cancellation request for order $number sent to FLOREX.',
     );
   }
 

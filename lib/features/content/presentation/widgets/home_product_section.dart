@@ -28,7 +28,7 @@ class HomeProductSection extends StatelessWidget {
           child: SectionHeading(
             title: section.title ?? 'Favourites, freshly picked.',
             subtitle: section.subtitle,
-            trailingLabel: 'ALL',
+            trailingLabel: 'View all',
             onTrailingTap: () => context.goTo(Routes.shop),
           ),
         ),

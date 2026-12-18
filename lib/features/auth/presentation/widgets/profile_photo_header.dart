@@ -55,7 +55,7 @@ class ProfilePhotoHeader extends ConsumerWidget {
       child: Column(
         children: [
           SizedBox(
-            width: _size + 8,
+            width: _size + 24,
             height: _size + 8,
             child: Stack(
               alignment: Alignment.center,
@@ -74,9 +74,11 @@ class ProfilePhotoHeader extends ConsumerWidget {
                       ),
                     ),
                   ),
+                // Sat outside the circle's right edge, so it never covers the
+                // second initial of a photo-less avatar.
                 Positioned(
-                  right: 2,
-                  bottom: 2,
+                  right: 0,
+                  bottom: 0,
                   child: _CameraButton(onPressed: photo.isBusy ? null : () => _openOptions(context, ref)),
                 ),
               ],
@@ -112,9 +114,9 @@ class _CameraButton extends StatelessWidget {
         child: IconButton(
           onPressed: onPressed,
           tooltip: 'Change profile photo',
-          constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+          constraints: const BoxConstraints.tightFor(width: 32, height: 32),
           padding: EdgeInsets.zero,
-          icon: const Icon(Icons.photo_camera_outlined, size: 17, color: AppColors.card),
+          icon: const Icon(Icons.photo_camera_outlined, size: 15, color: AppColors.card),
         ),
       );
 }

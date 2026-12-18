@@ -38,6 +38,14 @@ class OrderPayment {
   /// Null when the server did not say; the row is left out.
   final String? methodLabel;
 
+  /// The method as a note under the status, or null when the status already
+  /// names it ("Pay cash on delivery" over "Cash on delivery" says it twice).
+  String? get methodNote {
+    final method = methodLabel;
+    if (method == null) return null;
+    return statusLabel.toLowerCase().contains(method.toLowerCase()) ? null : method;
+  }
+
   static String? _given(Map<String, dynamic> json, String key) {
     final label = json.strOrNull(key)?.trim() ?? '';
     return label.isEmpty ? null : label;

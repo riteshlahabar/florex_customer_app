@@ -8,8 +8,12 @@ import '../../theme/app_text_styles.dart';
 /// ("Added to cart", "Wishlist updated").
 void showToast(BuildContext context, String message) {
   final messenger = ScaffoldMessenger.maybeOf(context);
-  if (messenger == null) return;
+  if (messenger != null) showToastOn(messenger, message);
+}
 
+/// The same toast on a messenger looked up earlier, for a result that arrives
+/// after the widget that asked for it may have gone.
+void showToastOn(ScaffoldMessengerState messenger, String message) {
   messenger
     ..clearSnackBars()
     ..showSnackBar(
@@ -23,7 +27,10 @@ void showToast(BuildContext context, String message) {
 
 /// Reports a failed action without taking the screen away: the same toast in
 /// the error colour, carrying the server's message.
-void showFailureToast(BuildContext context, Failure failure) {
+///
+/// [message] replaces the server's wording where the screen can say it more
+/// plainly; [action] adds a button, such as "Remove" for a sold-out line.
+void showFailureToast(BuildContext context, Failure failure, {SnackBarAction? action, String? message}) {
   final messenger = ScaffoldMessenger.maybeOf(context);
   if (messenger == null) return;
 
@@ -32,14 +39,15 @@ void showFailureToast(BuildContext context, Failure failure) {
     ..showSnackBar(
       SnackBar(
         backgroundColor: AppColors.noticeInk,
-        duration: const Duration(seconds: 3),
+        duration: Duration(seconds: action == null ? 3 : 5),
+        action: action,
         content: Row(
           children: [
             const Icon(Icons.error_outline, size: 15, color: AppColors.card),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                failure.message,
+                message ?? failure.message,
                 style: AppText.caption.copyWith(color: AppColors.card),
               ),
             ),

@@ -32,7 +32,7 @@ class HomeCategoryGrid extends StatelessWidget {
             child: SectionHeading(
               title: title,
               subtitle: section.subtitle,
-              trailingLabel: 'VIEW ALL',
+              trailingLabel: 'View all',
               onTrailingTap: () => context.goTo(Routes.categories),
             ),
           ),

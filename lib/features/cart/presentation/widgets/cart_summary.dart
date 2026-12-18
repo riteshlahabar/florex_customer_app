@@ -8,23 +8,25 @@ import '../../domain/cart.dart';
 
 /// "Order Summary": the server's totals, exactly as it sent them.
 ///
-/// Nothing here adds up a figure. The delivery charge only appears once a PIN
-/// code has been checked, because until then the server has not quoted one.
+/// Nothing here adds up a figure. The cart is priced without a delivery PIN,
+/// so the server sends a delivery charge of zero until checkout quotes the
+/// real one for the chosen address. A zero is therefore "not known yet", not
+/// "free": the row says it is calculated at checkout and the total is
+/// labelled as before delivery, never as the final bill.
 class CartSummary extends StatelessWidget {
   const CartSummary({
     required this.cart,
-    required this.hasDeliveryQuote,
     this.footer,
     super.key,
   });
 
   final Cart cart;
-  final bool hasDeliveryQuote;
   final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
     final totals = cart.totals;
+    final hasDeliveryQuote = !totals.deliveryCharge.isZero;
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -58,7 +60,7 @@ class CartSummary extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: TotalRow(
-              label: hasDeliveryQuote ? 'Total' : 'Estimated total',
+              label: hasDeliveryQuote ? 'Estimated total' : 'Total before delivery',
               value: totals.total.display,
               isEmphasised: true,
             ),

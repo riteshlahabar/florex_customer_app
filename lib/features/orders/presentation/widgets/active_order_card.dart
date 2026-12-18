@@ -59,7 +59,7 @@ class ActiveOrderCard extends StatelessWidget {
                       icon: Icons.account_balance_wallet_outlined,
                       label: 'PAYMENT',
                       value: order.payment.statusLabel,
-                      note: order.payment.methodLabel,
+                      note: order.payment.methodNote,
                     ),
                   ),
                 ],

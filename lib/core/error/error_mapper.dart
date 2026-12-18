@@ -62,7 +62,12 @@ class ErrorMapper {
       ErrorCode.serviceUnavailable => ServiceUnavailableFailure(message ?? 'This is not available right now.'),
       ErrorCode.serverError || ErrorCode.forbidden => const UnexpectedFailure(),
       '' => _byStatus(status, headers),
-      _ => BusinessRuleFailure(code, message ?? 'That could not be completed.', fieldErrors: fields),
+      _ => BusinessRuleFailure(
+          code,
+          message ?? 'That could not be completed.',
+          fieldErrors: fields,
+          available: error['available'] is num ? (error['available'] as num).toInt() : null,
+        ),
     };
   }
 

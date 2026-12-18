@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/presentation/checkout_flow_step.dart';
 import '../../../../core/presentation/widgets/async_view.dart';
 import '../../../../core/presentation/widgets/checkout_hero.dart';
 import '../../../../core/presentation/widgets/florex_app_bar.dart';
@@ -32,7 +33,7 @@ class AddressSelectionScreen extends ConsumerWidget {
     final draft = ref.watch(checkoutDraftProvider);
 
     return Scaffold(
-      appBar: const FlorexTitleBar(title: 'Delivery address', subtitle: 'Step 2 of 3'),
+      appBar: FlorexTitleBar(title: 'Delivery address', subtitle: CheckoutFlowStep.address.position),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 17, 16, 30),
         children: [
@@ -44,7 +45,7 @@ class AddressSelectionScreen extends ConsumerWidget {
             intro: 'Choose where you would like your flowers delivered. '
                 'You can also add a new address.',
           ),
-          const StepIndicator(steps: StepIndicator.checkoutSteps, currentIndex: 1),
+          StepIndicator.checkout(CheckoutFlowStep.address),
           AsyncView<List<Address>>(
             value: addresses,
             onRetry: () => ref.invalidate(addressesViewModelProvider),

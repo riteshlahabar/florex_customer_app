@@ -22,6 +22,9 @@ abstract final class ErrorCode {
   static const slotUnavailable = 'SLOT_UNAVAILABLE';
   static const cartEmpty = 'CART_EMPTY';
   static const variantUnavailable = 'VARIANT_UNAVAILABLE';
+
+  /// Carries `error.available`: how many the server can still supply (0 = none).
+  static const outOfStock = 'OUT_OF_STOCK';
   static const couponInvalid = 'COUPON_INVALID';
   static const reviewAlreadySubmitted = 'REVIEW_ALREADY_SUBMITTED';
   static const invalidReviewRating = 'INVALID_REVIEW_RATING';

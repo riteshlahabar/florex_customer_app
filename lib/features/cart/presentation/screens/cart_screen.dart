@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/presentation/checkout_flow_step.dart';
 import '../../../../core/presentation/widgets/async_view.dart';
 import '../../../../core/presentation/widgets/checkout_hero.dart';
 import '../../../../core/presentation/widgets/florex_app_bar.dart';
 import '../../../../core/presentation/widgets/florex_buttons.dart';
 import '../../../../core/presentation/widgets/notice_strip.dart';
 import '../../../../core/presentation/widgets/section_heading.dart';
+
 import '../../../../core/presentation/widgets/step_indicator.dart';
 import '../../../../core/presentation/widgets/toast.dart';
 import '../../../../core/presentation/widgets/tool_button.dart';
@@ -16,10 +18,10 @@ import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../app/presentation/router/app_routes.dart';
 import '../../../app/presentation/router/navigation.dart';
-import '../../../delivery/presentation/delivery_providers.dart';
 import '../../domain/cart.dart';
 import '../cart_line_view_model.dart';
 import '../cart_view_model.dart';
+import '../stock_refusal.dart';
 import '../widgets/cart_line_tile.dart';
 import '../widgets/cart_summary.dart';
 import '../widgets/coupon_row.dart';
@@ -32,8 +34,23 @@ class CartScreen extends ConsumerWidget {
   const CartScreen({super.key});
 
   Future<void> _setQuantity(BuildContext context, WidgetRef ref, int lineId, int quantity) async {
+    final line = ref.read(cartViewModelProvider).value?.lines.where((l) => l.id == lineId).firstOrNull;
     final failure = await ref.read(cartLineEditViewModelProvider.notifier).setQuantity(lineId, quantity);
-    if (context.mounted) reportMutation(context, failure);
+    if (!context.mounted || failure == null) return;
+
+    switch (line == null ? null : StockRefusal.of(failure, line)) {
+      case SoldOut(:final message):
+        showFailureToast(
+          context,
+          failure,
+          message: message,
+          action: SnackBarAction(label: 'REMOVE', onPressed: () => _remove(context, ref, lineId)),
+        );
+      case OnlyFewLeft(:final message):
+        showFailureToast(context, failure, message: message);
+      case null:
+        showFailureToast(context, failure);
+    }
   }
 
   Future<void> _remove(BuildContext context, WidgetRef ref, int lineId) async {
@@ -45,7 +62,6 @@ class CartScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cart = ref.watch(cartViewModelProvider);
     final busyLineId = ref.watch(cartLineEditViewModelProvider);
-    final hasDeliveryQuote = ref.watch(pincodeCheckViewModelProvider)?.isServiceable ?? false;
 
     return Scaffold(
       appBar: FlorexAppBar(
@@ -71,7 +87,7 @@ class CartScreen extends ConsumerWidget {
               titleSize: 28,
               intro: 'Review your selected flowers before continuing to scheduled delivery.',
             ),
-            const StepIndicator(steps: StepIndicator.checkoutSteps, currentIndex: 0),
+            StepIndicator.checkout(CheckoutFlowStep.cart),
             AsyncView<Cart>(
               value: cart,
               onRetry: () => ref.invalidate(cartViewModelProvider),
@@ -79,7 +95,6 @@ class CartScreen extends ConsumerWidget {
                   ? const _EmptyCart()
                   : _CartBody(
                       cart: data,
-                      hasDeliveryQuote: hasDeliveryQuote,
                       busyLineId: busyLineId,
                       onQuantityChanged: (lineId, quantity) => _setQuantity(context, ref, lineId, quantity),
                       onRemove: (lineId) => _remove(context, ref, lineId),
@@ -92,18 +107,15 @@ class CartScreen extends ConsumerWidget {
   }
 }
 
-
 class _CartBody extends StatelessWidget {
   const _CartBody({
     required this.cart,
-    required this.hasDeliveryQuote,
     required this.busyLineId,
     required this.onQuantityChanged,
     required this.onRemove,
   });
 
   final Cart cart;
-  final bool hasDeliveryQuote;
   final int? busyLineId;
   final void Function(int lineId, int quantity) onQuantityChanged;
   final void Function(int lineId) onRemove;
@@ -156,7 +168,6 @@ class _CartBody extends StatelessWidget {
           const SizedBox(height: AppDimens.gapSm),
           CartSummary(
             cart: cart,
-            hasDeliveryQuote: hasDeliveryQuote,
             footer: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

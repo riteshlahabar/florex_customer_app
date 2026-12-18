@@ -80,34 +80,56 @@ class CardActionButton extends StatelessWidget {
   final bool isFilled;
   final bool isBusy;
 
+  /// No action and not merely busy: drawn muted grey, so "Out of Stock" never
+  /// looks like a live dark button.
+  bool get isDisabled => onPressed == null && !isBusy;
+
   @override
   Widget build(BuildContext context) {
-    final foreground = isFilled ? AppColors.card : AppColors.plum;
-    return SizedBox(
-      height: 36,
-      child: Material(
-        color: isFilled ? AppColors.plum : AppColors.card,
-        shape: const RoundedRectangleBorder(
-          side: BorderSide(color: AppColors.plum),
-          borderRadius: BorderRadius.all(Radius.circular(AppDimens.radiusXs)),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: isBusy ? null : onPressed,
-          child: Center(
-            child: isBusy
-                ? _Spinner(color: foreground, size: 12)
-                : Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 3),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        label.toUpperCase(),
-                        style: AppText.buttonSmall.copyWith(color: foreground),
-                        maxLines: 1,
+    final Color foreground;
+    final Color background;
+    final Color border;
+    if (isDisabled) {
+      (foreground, background, border) = (AppColors.faint, AppColors.shell, AppColors.lineWarm);
+    } else if (isFilled) {
+      (foreground, background, border) = (AppColors.card, AppColors.plum, AppColors.plum);
+    } else {
+      (foreground, background, border) = (AppColors.plum, AppColors.card, AppColors.plum);
+    }
+
+    return Semantics(
+      button: true,
+      enabled: !isDisabled,
+      label: isDisabled ? '$label, unavailable' : label,
+      excludeSemantics: true,
+      child: SizedBox(
+        height: 36,
+        child: Material(
+          color: background,
+          shape: RoundedRectangleBorder(
+            side: BorderSide(color: border),
+            borderRadius: const BorderRadius.all(Radius.circular(AppDimens.radiusXs)),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: isBusy || isDisabled ? null : onPressed,
+            child: Center(
+              child: isBusy
+                  ? _Spinner(color: foreground, size: 12)
+                  : Padding(
+                      // Room either side so the label never touches the edge
+                      // on a narrow (720px) phone; FittedBox shrinks it instead.
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label.toUpperCase(),
+                          style: AppText.buttonSmall.copyWith(color: foreground),
+                          maxLines: 1,
+                        ),
                       ),
                     ),
-                  ),
+            ),
           ),
         ),
       ),

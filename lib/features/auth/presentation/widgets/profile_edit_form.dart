@@ -96,7 +96,7 @@ class _ReadOnlyEmail extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('EMAIL ADDRESS', style: AppText.label),
+        Text('Email address', style: AppText.label),
         const SizedBox(height: AppDimens.gapSm),
         Container(
           height: AppDimens.fieldHeight,

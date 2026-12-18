@@ -117,7 +117,7 @@ void main() {
     final api = ScreenApi()..afterCancel = {'status': 'cancelled', 'is_cancellable': false};
     await cancel(tester, api, button: 'CANCEL THIS ORDER', confirm: 'Cancel order');
 
-    expect(find.text('Order cancelled'), findsOneWidget);
+    expect(find.text('Order FX10248 cancelled.'), findsOneWidget);
     expect(find.text('CANCEL THIS ORDER'), findsNothing);
     await settle(tester);
   });
@@ -131,7 +131,7 @@ void main() {
       ..afterCancel = {'can_request_cancellation': false, 'cancellation_requested_on': '13-12-2026 10:30'};
     await cancel(tester, api, button: 'REQUEST CANCELLATION', confirm: 'Send request');
 
-    expect(find.text('Cancellation request sent to FLOREX'), findsOneWidget);
+    expect(find.text('Cancellation request for order FX10248 sent to FLOREX.'), findsOneWidget);
     expect(find.textContaining('FLOREX is reviewing your request'), findsOneWidget);
     await settle(tester);
   });
@@ -145,8 +145,8 @@ void main() {
       };
     await cancel(tester, api, button: 'CANCEL THIS ORDER', confirm: 'Cancel order');
 
-    expect(find.text('Order cancelled'), findsNothing);
-    expect(find.text('Cancellation request sent to FLOREX'), findsOneWidget);
+    expect(find.text('Order FX10248 cancelled.'), findsNothing);
+    expect(find.text('Cancellation request for order FX10248 sent to FLOREX.'), findsOneWidget);
     await settle(tester);
   });
 }

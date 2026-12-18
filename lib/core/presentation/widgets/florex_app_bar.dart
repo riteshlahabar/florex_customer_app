@@ -10,17 +10,22 @@ import 'florex_logo.dart';
 /// drawer is reachable), the wordmark, round tool buttons on the right, a
 /// hairline underneath.
 class FlorexAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const FlorexAppBar({this.actions = const [], this.onLogoTap, super.key});
+  const FlorexAppBar({this.actions = const [], this.onLogoTap, this.onBack, super.key});
 
   final List<Widget> actions;
   final VoidCallback? onLogoTap;
+
+  /// When set, a back arrow leads the bar (in place of the menu button) and
+  /// calls this: for a pushed screen such as the product page.
+  final VoidCallback? onBack;
 
   @override
   Size get preferredSize => const Size.fromHeight(70);
 
   @override
   Widget build(BuildContext context) {
-    final hasMenu = AppMenuButton.drawerScaffoldOf(context) != null;
+    final hasMenu = onBack == null && AppMenuButton.drawerScaffoldOf(context) != null;
+    final hasLeading = hasMenu || onBack != null;
 
     return DecoratedBox(
       decoration: const BoxDecoration(
@@ -34,10 +39,18 @@ class FlorexAppBar extends StatelessWidget implements PreferredSizeWidget {
           child: Padding(
             // The menu icon carries its own padding, so the gutter shrinks to
             // keep the icon's glyph on the page margin.
-            padding: EdgeInsets.only(left: hasMenu ? 6 : AppDimens.gutter, right: AppDimens.gutter),
+            padding: EdgeInsets.only(left: hasLeading ? 6 : AppDimens.gutter, right: AppDimens.gutter),
             child: Row(
               children: [
-                if (hasMenu) const AppMenuButton(),
+                if (onBack case final VoidCallback back)
+                  IconButton(
+                    onPressed: back,
+                    tooltip: 'Back',
+                    icon: const Icon(Icons.chevron_left, size: 26),
+                    color: AppColors.plum,
+                  )
+                else if (hasMenu)
+                  const AppMenuButton(),
                 InkWell(
                   onTap: onLogoTap,
                   child: const FlorexLogo(),

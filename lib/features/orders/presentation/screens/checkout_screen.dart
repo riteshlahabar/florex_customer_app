@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/presentation/checkout_flow_step.dart';
 import '../../../../core/presentation/widgets/async_view.dart';
 import '../../../../core/presentation/widgets/checkout_hero.dart';
 import '../../../../core/presentation/widgets/florex_app_bar.dart';
@@ -96,7 +97,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         checkout.step == CheckoutStep.awaitingPayment;
 
     return Scaffold(
-      appBar: const FlorexTitleBar(title: 'Secure checkout'),
+      appBar: FlorexTitleBar(title: 'Secure checkout', subtitle: CheckoutFlowStep.payment.position),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(15, 18, 15, 30),
         children: [
@@ -107,7 +108,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             title: 'Secure Checkout',
             intro: 'Confirm your details, delivery schedule and payment method.',
           ),
-          const StepIndicator(steps: StepIndicator.checkoutSteps, currentIndex: 3),
+          StepIndicator.checkout(CheckoutFlowStep.payment),
           CustomerInformationSection(address: draft.address!),
           DeliveryScheduleSection(
             draft: draft,
@@ -149,7 +150,7 @@ class _IncompleteDraft extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: const FlorexTitleBar(title: 'Secure checkout'),
+        appBar: FlorexTitleBar(title: 'Secure checkout', subtitle: CheckoutFlowStep.payment.position),
         body: Padding(
           padding: const EdgeInsets.all(AppDimens.gutter),
           child: EmptyBlock(

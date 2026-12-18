@@ -170,12 +170,18 @@ class _FlorexFieldState extends State<FlorexField> {
 }
 
 /// "Please enter your name." for a field labelled "Name" or "Your name" -
-/// never "your your".
+/// never "your your". An acronym keeps its capitals: "PIN code" stays
+/// "PIN code", not "pin code".
 @visibleForTesting
 String requiredMessageFor(String label) {
-  final noun = label.trim().toLowerCase().replaceFirst(RegExp(r'^your\s+'), '');
+  final words = label.trim().split(RegExp(r'\s+')).map(
+        (word) => _isAcronym(word) ? word : word.toLowerCase(),
+      );
+  final noun = words.join(' ').replaceFirst(RegExp(r'^your\s+'), '');
   return 'Please enter your $noun.';
 }
+
+bool _isAcronym(String word) => word.length > 1 && RegExp(r'^[A-Z0-9]+$').hasMatch(word);
 
 class _LabelRow extends StatelessWidget {
   const _LabelRow({

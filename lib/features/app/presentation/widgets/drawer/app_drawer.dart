@@ -37,7 +37,7 @@ class AppDrawer extends ConsumerWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Sign out?'),
-        content: const Text('Your cart stays on this device. You can sign in again any time.'),
+        content: const Text('Your cart is saved to your account and will be back when you sign in again.'),
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Stay signed in')),
           TextButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Sign out')),

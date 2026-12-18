@@ -36,8 +36,15 @@ class CheckoutCard extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 13),
               child: Row(
                 children: [
-                  Expanded(child: Text(title, style: AppText.h4)),
-                  if (trailing case final Widget widget) widget,
+                  // A long heading wraps (then ellipsizes) rather than
+                  // running into the trailing link.
+                  Expanded(
+                    child: Text(title, style: AppText.h4, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  ),
+                  if (trailing case final Widget widget) ...[
+                    const SizedBox(width: AppDimens.gapMd),
+                    widget,
+                  ],
                 ],
               ),
             ),

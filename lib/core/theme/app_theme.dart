@@ -188,11 +188,19 @@ abstract final class AppTheme {
     style: OutlinedButton.styleFrom(
       foregroundColor: AppColors.plum,
       backgroundColor: AppColors.card,
+      disabledForegroundColor: AppColors.faint,
+      disabledBackgroundColor: AppColors.shell,
       minimumSize: const Size.fromHeight(AppDimens.buttonHeight),
       padding: const EdgeInsets.symmetric(horizontal: AppDimens.gapMd),
       textStyle: AppText.button.copyWith(color: AppColors.plum),
-      side: const BorderSide(color: AppColors.plum),
       shape: const RoundedRectangleBorder(borderRadius: AppDimens.cardRadius),
+    ).copyWith(
+      // A disabled button drops the plum outline too, so it never reads as live.
+      side: WidgetStateProperty.resolveWith(
+        (states) => BorderSide(
+          color: states.contains(WidgetState.disabled) ? AppColors.lineWarm : AppColors.plum,
+        ),
+      ),
     ),
   );
 

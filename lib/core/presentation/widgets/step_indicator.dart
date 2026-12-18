@@ -2,13 +2,19 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
+import '../checkout_flow_step.dart';
 
 /// "1 Cart — 2 Address — 3 Schedule — 4 Payment": where the customer is in checkout.
 class StepIndicator extends StatelessWidget {
   const StepIndicator({required this.steps, required this.currentIndex, super.key});
 
-  /// The checkout flow, in order.
-  static const checkoutSteps = ['Cart', 'Address', 'Schedule', 'Payment'];
+  /// The checkout flow from [CheckoutFlowStep], with [current] lit.
+  StepIndicator.checkout(CheckoutFlowStep current, {Key? key})
+      : this(
+          steps: [for (final step in CheckoutFlowStep.values) step.label],
+          currentIndex: current.index,
+          key: key,
+        );
 
   final List<String> steps;
   final int currentIndex;

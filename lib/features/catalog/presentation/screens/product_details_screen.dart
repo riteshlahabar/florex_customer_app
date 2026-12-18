@@ -85,6 +85,8 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen>
     return Scaffold(
       appBar: FlorexAppBar(
         onLogoTap: () => context.go(Routes.home),
+        // Opened from a link there is nothing to pop, so back goes to Shop.
+        onBack: () => context.canPop() ? context.pop() : context.go(Routes.shop),
         actions: [
           ToolButton(
             icon: Icons.favorite_border,

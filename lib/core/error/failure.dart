@@ -39,10 +39,13 @@ final class ValidationFailure extends Failure {
 /// A business rule refused the request (PIN, date, slot, coupon...).
 /// [code] is the stable `ErrorCode` to switch on.
 final class BusinessRuleFailure extends Failure {
-  const BusinessRuleFailure(this.code, super.message, {this.fieldErrors = const {}});
+  const BusinessRuleFailure(this.code, super.message, {this.fieldErrors = const {}, this.available});
 
   final String code;
   final Map<String, List<String>> fieldErrors;
+
+  /// For `OUT_OF_STOCK`: how many the server can still supply (0 = none).
+  final int? available;
 }
 
 /// `PRICE_CHANGED` (409): the total moved since the quote. Show both and ask

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/presentation/checkout_flow_step.dart';
 import '../../../../core/presentation/widgets/async_view.dart';
 import '../../../../core/presentation/widgets/checkout_hero.dart';
 import '../../../../core/presentation/widgets/equal_height_grid.dart';
@@ -19,6 +20,7 @@ import '../../../orders/presentation/checkout_draft.dart';
 import '../../domain/delivery_models.dart';
 import '../delivery_providers.dart';
 import '../widgets/delivery_calendar.dart';
+import '../widgets/delivery_slot_tile.dart';
 
 /// Checkout step 3: the delivery date and time slot.
 ///
@@ -34,7 +36,7 @@ class DeliveryScheduleScreen extends ConsumerWidget {
     final draft = ref.watch(checkoutDraftProvider);
 
     return Scaffold(
-      appBar: const FlorexTitleBar(title: 'Delivery schedule', subtitle: 'Step 3 of 3'),
+      appBar: FlorexTitleBar(title: 'Delivery schedule', subtitle: CheckoutFlowStep.schedule.position),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 17, 16, 30),
         children: [
@@ -47,7 +49,7 @@ class DeliveryScheduleScreen extends ConsumerWidget {
             intro: 'Select an eligible future date and an available delivery '
                 'slot for your FLOREX order.',
           ),
-          const StepIndicator(steps: StepIndicator.checkoutSteps, currentIndex: 2),
+          StepIndicator.checkout(CheckoutFlowStep.schedule),
           _Section(
             title: 'Select delivery date',
             subtitle: 'Advance booking only. Same-day or instant delivery is not available.',
@@ -158,7 +160,7 @@ class _SlotSection extends ConsumerWidget {
             : EqualHeightGrid(
                 spacing: AppDimens.gapSm,
                 itemCount: list.length,
-                itemBuilder: (_, i) => _SlotTile(
+                itemBuilder: (_, i) => DeliverySlotTile(
                   slot: list[i],
                   isSelected: list[i].id == selectedSlot?.id,
                   onTap: () => ref
@@ -169,54 +171,6 @@ class _SlotSection extends ConsumerWidget {
       ),
     );
   }
-}
-
-class _SlotTile extends StatelessWidget {
-  const _SlotTile({required this.slot, required this.isSelected, required this.onTap});
-
-  final DeliverySlot slot;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Opacity(
-        opacity: slot.isAvailable ? 1 : 0.38,
-        child: GestureDetector(
-          onTap: slot.isAvailable ? onTap : null,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-            decoration: BoxDecoration(
-              color: isSelected ? const Color(0xFFFFF8FB) : AppColors.card,
-              border: Border.all(
-                color: isSelected ? AppColors.plum : const Color(0xFFF0E4EA),
-                width: isSelected ? 1.5 : 1,
-              ),
-              borderRadius: BorderRadius.circular(AppDimens.radiusSm),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  slot.label,
-                  textAlign: TextAlign.center,
-                  style: AppText.caption.copyWith(
-                    color: AppColors.plum,
-                    fontWeight: FontWeight.w700,
-                    decoration: slot.isAvailable ? null : TextDecoration.lineThrough,
-                  ),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  slot.isAvailable ? '${slot.remaining} left' : 'Full',
-                  style: AppText.micro,
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
 }
 
 class _ScheduleSummary extends StatelessWidget {
