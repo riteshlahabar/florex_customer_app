@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../core/presentation/widgets/async_view.dart';
 import '../../../../core/presentation/widgets/florex_app_bar.dart';
@@ -11,7 +10,6 @@ import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../app/presentation/router/app_routes.dart';
 import '../../../app/presentation/router/navigation.dart';
-import '../../../cart/presentation/cart_view_model.dart';
 import '../../domain/product_card.dart';
 import '../catalog_providers.dart';
 import '../product_list_view_models.dart';
@@ -22,9 +20,9 @@ import '../widgets/shop_hero.dart';
 
 /// "Shop All Flowers": the filtered, sorted, paged product grid.
 ///
-/// A category slug in the URL (`/shop?category=roses`) is resolved to the
-/// category id the API filters by, so a deep link from a home tile or a CMS
-/// banner lands on the right list.
+/// A category slug in the URL (`/category/roses`, pushed so Back returns to
+/// where the category was tapped, or a `/shop?category=roses` deep link)
+/// is resolved to the category id the API filters by.
 class ProductListingScreen extends ConsumerStatefulWidget {
   const ProductListingScreen({this.categorySlug, super.key});
 
@@ -69,6 +67,14 @@ class _ProductListingScreenState extends ConsumerState<ProductListingScreen> {
     if (match != null) ref.read(shopFiltersProvider.notifier).setCategory(match.id);
   }
 
+  /// "Shop" on the tab; the category's own name when opened for one.
+  String _title() {
+    final slug = widget.categorySlug;
+    if (slug == null) return 'Shop';
+    final categories = ref.watch(categoriesFlatProvider).value ?? const [];
+    return categories.where((c) => c.slug == slug).firstOrNull?.name ?? 'Shop';
+  }
+
   @override
   Widget build(BuildContext context) {
     final query = ref.watch(shopFiltersProvider);
@@ -76,21 +82,13 @@ class _ProductListingScreenState extends ConsumerState<ProductListingScreen> {
     final notifier = ref.read(productListViewModelProvider(query).notifier);
 
     return Scaffold(
-      appBar: FlorexAppBar(
-        onLogoTap: () => context.go(Routes.home),
-        actions: [
-          ToolButton(
-            icon: Icons.search,
-            tooltip: 'Search',
-            onPressed: () => context.goTo(Routes.search),
-          ),
-          ToolButton(
-            icon: Icons.shopping_bag_outlined,
-            tooltip: 'Cart',
-            badge: ref.watch(cartCountProvider),
-            onPressed: () => context.goTo(Routes.cart),
-          ),
-        ],
+      appBar: FlorexTitleBar(
+        title: _title(),
+        trailing: ToolButton(
+          icon: Icons.search,
+          tooltip: 'Search',
+          onPressed: () => context.goTo(Routes.search),
+        ),
       ),
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(productListViewModelProvider(query)),

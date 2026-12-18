@@ -25,7 +25,7 @@ String resolveContentLink(String? link) {
   return switch (parts.first) {
     'product' || 'products' when isSlug => Routes.productOf(slug),
     'product' || 'products' || 'shop' => Routes.shop,
-    'category' || 'categories' when isSlug => Routes.shopInCategory(slug),
+    'category' || 'categories' when isSlug => Routes.categoryOf(slug),
     'category' || 'categories' => Routes.categories,
     'offer' || 'offers' || 'collections' => Routes.offers,
     'page' || 'pages' when isSlug => Routes.pageOf(slug),

@@ -4,11 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/presentation/widgets/async_view.dart';
 import '../../../../core/presentation/widgets/florex_app_bar.dart';
 import '../../../../core/presentation/widgets/search_field.dart';
-import '../../../../core/presentation/widgets/tool_button.dart';
 import '../../../../core/theme/app_dimens.dart';
 import '../../../app/presentation/router/app_routes.dart';
 import '../../../app/presentation/router/navigation.dart';
-import '../../../cart/presentation/cart_view_model.dart';
+import '../../../auth/presentation/widgets/profile_avatar_button.dart';
 import '../../domain/home_section.dart';
 import '../content_providers.dart';
 import '../widgets/home_category_grid.dart';
@@ -32,24 +31,11 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sections = ref.watch(homeSectionsProvider);
-    final cartCount = ref.watch(cartCountProvider);
 
     return Scaffold(
-      appBar: FlorexAppBar(
-        actions: [
-          ToolButton(
-            icon: Icons.favorite_border,
-            tooltip: 'Wishlist',
-            onPressed: () => context.goTo(Routes.wishlist),
-          ),
-          ToolButton(
-            icon: Icons.shopping_bag_outlined,
-            tooltip: 'Cart',
-            badge: cartCount,
-            onPressed: () => context.goTo(Routes.cart),
-          ),
-        ],
-      ),
+      // Photo at the start, menu at the end; Wishlist and Cart live in the
+      // bottom bar and the drawer.
+      appBar: const FlorexAppBar(leading: ProfileAvatarButton()),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(homeSectionsProvider.future),
         child: ListView(

@@ -147,7 +147,8 @@ class _Body extends ConsumerWidget {
             ),
           ),
         TextButton(
-          onPressed: () => context.go(Routes.cart),
+          // Checkout is pushed over the cart, so this is a step back.
+          onPressed: () => context.canPop() ? context.pop() : context.go(Routes.cart),
           child: Text(
             '← BACK TO CART',
             style: AppText.micro.copyWith(color: AppColors.plum, fontWeight: FontWeight.w700),

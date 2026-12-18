@@ -121,7 +121,7 @@ class _Tile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => GestureDetector(
-        onTap: () => context.goTo(Routes.shopInCategory(category.slug)),
+        onTap: () => context.goTo(Routes.categoryOf(category.slug)),
         child: ColoredBox(
           color: AppColors.imagePlaceholder,
           child: Stack(

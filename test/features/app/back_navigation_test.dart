@@ -1,4 +1,5 @@
 import 'package:customer_florex_app/features/app/presentation/router/app_routes.dart';
+import 'package:customer_florex_app/features/catalog/presentation/widgets/product_grid_card.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -49,6 +50,57 @@ void main() {
     expect(app.location, Routes.wishlist);
 
     // And once more: from the Wishlist tab to Home, still inside the app.
+    expect(await pressBack(tester), isFalse);
+    expect(app.location, Routes.home);
+  });
+
+  testWidgets('Shop -> product -> Back returns to the list, not Home', (tester) async {
+    final app = await AppHarness.open(tester, Routes.shop);
+    await tester.tap(find.byType(ProductGridCard).first);
+    await AppHarness.settle(tester);
+    expect(app.location, startsWith(Routes.product));
+
+    expect(await pressBack(tester), isFalse);
+    expect(app.location, Routes.shop);
+    await AppHarness.drainProductTimer(tester);
+  });
+
+  testWidgets('Categories -> category -> product -> Back twice returns to Categories', (tester) async {
+    final app = await AppHarness.open(tester, Routes.home);
+    app.router.push(Routes.categories);
+    await AppHarness.settle(tester);
+
+    await tester.tap(find.text('Garlands').first);
+    await AppHarness.settle(tester);
+    expect(app.location, Routes.categoryOf('garlands'));
+
+    app.router.push(Routes.productOf('red-roses'));
+    await AppHarness.settle(tester);
+
+    expect(await pressBack(tester), isFalse);
+    expect(app.location, Routes.categoryOf('garlands'));
+    expect(await pressBack(tester), isFalse);
+    expect(app.location, Routes.categories);
+    expect(await pressBack(tester), isFalse);
+    expect(app.location, Routes.home);
+    await AppHarness.drainProductTimer(tester);
+  });
+
+  testWidgets('drawer -> Profile -> Back returns to the tab it was opened on', (tester) async {
+    final app = await AppHarness.open(tester, Routes.cart);
+    await tester.tap(find.byTooltip('Menu'));
+    await AppHarness.settle(tester);
+    await tester.tap(find.text('Profile'));
+    await AppHarness.settle(tester);
+    expect(app.location, Routes.profile);
+
+    expect(await pressBack(tester), isFalse);
+    expect(app.location, Routes.cart);
+  });
+
+  testWidgets('a screen reached with go (order placed) goes Home on Back, never exits', (tester) async {
+    final app = await AppHarness.open(tester, Routes.orderPlacedOf('FX10248'));
+
     expect(await pressBack(tester), isFalse);
     expect(app.location, Routes.home);
   });

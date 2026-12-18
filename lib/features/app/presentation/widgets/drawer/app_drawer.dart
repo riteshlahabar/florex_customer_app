@@ -25,7 +25,7 @@ class AppDrawer extends ConsumerWidget {
   /// Closes the drawer, then goes to [location] (switching tab or pushing).
   void _open(BuildContext context, String location) {
     final router = GoRouter.of(context);
-    Scaffold.of(context).closeDrawer();
+    Scaffold.of(context).closeEndDrawer();
     router.goTo(location);
   }
 
@@ -47,7 +47,7 @@ class AppDrawer extends ConsumerWidget {
     );
     if (confirmed != true) return;
 
-    scaffold.closeDrawer();
+    scaffold.closeEndDrawer();
     await session.signOut();
     router.go(Routes.home);
   }
@@ -75,38 +75,32 @@ class AppDrawer extends ConsumerWidget {
                 DrawerMenuItem(
                   icon: Icons.local_shipping_outlined,
                   title: 'Current order',
-                  subtitle: 'Follow your flowers to the door',
                   onTap: () => _open(context, Routes.currentOrder),
                 ),
                 DrawerMenuItem(
                   icon: Icons.receipt_long_outlined,
                   title: 'Order history',
-                  subtitle: 'Every order and its details',
                   onTap: () => _open(context, Routes.orders),
                 ),
                 const _GroupLabel('MY PROFILE'),
                 DrawerMenuItem(
                   icon: Icons.person_outline,
                   title: 'Profile',
-                  subtitle: 'Photo, name and mobile number',
                   onTap: () => _open(context, Routes.profile),
                 ),
                 DrawerMenuItem(
                   icon: Icons.location_on_outlined,
                   title: 'Saved addresses',
-                  subtitle: 'Where we deliver your flowers',
                   onTap: () => _open(context, Routes.addresses),
                 ),
                 DrawerMenuItem(
                   icon: Icons.favorite_border,
                   title: 'Wishlist',
-                  subtitle: 'Flowers you have saved',
                   onTap: () => _open(context, Routes.wishlist),
                 ),
                 DrawerMenuItem(
                   icon: Icons.notifications_none,
                   title: 'Notifications',
-                  subtitle: 'Order updates and alerts',
                   badge: unread,
                   onTap: () => _open(context, Routes.notifications),
                 ),
@@ -114,7 +108,6 @@ class AppDrawer extends ConsumerWidget {
                 DrawerMenuItem(
                   icon: Icons.help_outline,
                   title: 'Help & support',
-                  subtitle: 'Questions, answers and contact',
                   onTap: () => _open(context, Routes.help),
                 ),
                 if (user != null) ...[

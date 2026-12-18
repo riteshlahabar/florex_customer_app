@@ -125,6 +125,6 @@ void main() {
 
   test('banner links to a product or a category open inside the app', () {
     expect(resolveContentLink('/product/red-roses'), '/product/red-roses');
-    expect(resolveContentLink('/category/roses'), '/shop?category=roses');
+    expect(resolveContentLink('/category/roses'), '/category/roses');
   });
 }

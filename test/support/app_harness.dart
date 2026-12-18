@@ -61,6 +61,13 @@ class AppHarness {
     return harness;
   }
 
+  /// Runs out the product page's two-minute keep-alive timer, so a test that
+  /// opened a product ends with no timer pending.
+  static Future<void> drainProductTimer(WidgetTester tester) async {
+    await tester.pump(const Duration(minutes: 2, seconds: 1));
+    await tester.pump();
+  }
+
   /// Lets the fake calls finish and animations run, without waiting on a
   /// spinner that never stops.
   static Future<void> settle(WidgetTester tester) async {

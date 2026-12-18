@@ -28,7 +28,7 @@ class _NotificationsHelpScreenState extends ConsumerState<NotificationsHelpScree
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: const FlorexTitleBar(title: 'Notifications & Help'),
+        appBar: FlorexTitleBar(title: _tab == 0 ? 'Notifications' : 'Help & FAQ'),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(17, 17, 17, AppDimens.gapXl),
           children: [

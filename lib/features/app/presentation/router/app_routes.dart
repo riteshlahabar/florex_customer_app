@@ -38,8 +38,10 @@ abstract final class Routes {
         queryParameters: productName == null ? null : {'name': productName},
       ).toString();
 
-  /// `/shop?category=<slug>` keeps the listing on its tab while filtered.
-  static String shopInCategory(String slug) => '$shop?category=$slug';
+  /// `/category/:slug`: one category's flowers, pushed over the screen it
+  /// was tapped on so Back returns there.
+  static const category = '/category';
+  static String categoryOf(String slug) => '$category/$slug';
 
   // Checkout.
   static const checkout = '/checkout';
@@ -85,6 +87,7 @@ abstract final class RouteNames {
   static const categories = 'categories';
   static const search = 'search';
   static const offers = 'offers';
+  static const category = 'category';
   static const product = 'product';
   static const review = 'review';
   static const checkout = 'checkout';

@@ -24,14 +24,4 @@ void main() {
     expect(find.byTooltip('Account'), findsNothing);
     expect(find.text('Account'), findsNothing);
   });
-
-  for (final route in ['/home', '/cart']) {
-    testWidgets('the $route top bar keeps wishlist (and cart) but has no profile icon', (tester) async {
-      await AppHarness.open(tester, route);
-
-      expect(find.byTooltip('Wishlist'), findsOneWidget);
-      if (route == '/home') expect(find.byTooltip('Cart'), findsOneWidget);
-      expect(find.byTooltip('Profile'), findsNothing, reason: 'Profile lives in the drawer');
-    });
-  }
 }

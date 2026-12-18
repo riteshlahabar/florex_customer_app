@@ -4,28 +4,22 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_dimens.dart';
 import '../../theme/app_text_styles.dart';
 import 'app_menu_button.dart';
-import 'florex_logo.dart';
 
-/// The header used by the browsing screens: the menu button (where the app
-/// drawer is reachable), the wordmark, round tool buttons on the right, a
-/// hairline underneath.
+/// The Home header: the customer's photo at the start ([leading]), optional
+/// tool buttons, and the menu button at the end, where the app drawer opens.
 class FlorexAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const FlorexAppBar({this.actions = const [], this.onLogoTap, this.onBack, super.key});
+  const FlorexAppBar({this.leading, this.actions = const [], super.key});
 
+  /// Drawn at the start of the bar - Home passes the profile photo.
+  final Widget? leading;
   final List<Widget> actions;
-  final VoidCallback? onLogoTap;
-
-  /// When set, a back arrow leads the bar (in place of the menu button) and
-  /// calls this: for a pushed screen such as the product page.
-  final VoidCallback? onBack;
 
   @override
   Size get preferredSize => const Size.fromHeight(70);
 
   @override
   Widget build(BuildContext context) {
-    final hasMenu = onBack == null && AppMenuButton.drawerScaffoldOf(context) != null;
-    final hasLeading = hasMenu || onBack != null;
+    final hasMenu = AppMenuButton.drawerScaffoldOf(context) != null;
 
     return DecoratedBox(
       decoration: const BoxDecoration(
@@ -39,28 +33,17 @@ class FlorexAppBar extends StatelessWidget implements PreferredSizeWidget {
           child: Padding(
             // The menu icon carries its own padding, so the gutter shrinks to
             // keep the icon's glyph on the page margin.
-            padding: EdgeInsets.only(left: hasLeading ? 6 : AppDimens.gutter, right: AppDimens.gutter),
+            padding: EdgeInsets.only(left: AppDimens.gutter, right: hasMenu ? 6 : AppDimens.gutter),
             child: Row(
               children: [
-                if (onBack case final VoidCallback back)
-                  IconButton(
-                    onPressed: back,
-                    tooltip: 'Back',
-                    icon: const Icon(Icons.chevron_left, size: 26),
-                    color: AppColors.plum,
-                  )
-                else if (hasMenu)
-                  const AppMenuButton(),
-                InkWell(
-                  onTap: onLogoTap,
-                  child: const FlorexLogo(),
-                ),
+                ?leading,
                 const Spacer(),
                 for (final action in actions)
                   Padding(
                     padding: const EdgeInsets.only(left: AppDimens.gapSm),
                     child: action,
                   ),
+                if (hasMenu) const AppMenuButton(),
               ],
             ),
           ),
@@ -70,8 +53,9 @@ class FlorexAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// The header used by the task screens (cart, checkout, address form): a back
-/// chevron, a centred title, and an optional trailing action.
+/// The header of every other screen: a back chevron when the screen was
+/// pushed, the screen's own title (one line, ellipsized), an optional trailing
+/// action, and - on a tab with the drawer - the menu button at the end.
 class FlorexTitleBar extends StatelessWidget implements PreferredSizeWidget {
   const FlorexTitleBar({
     required this.title,
@@ -91,7 +75,9 @@ class FlorexTitleBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    final canPop = Navigator.of(context).canPop();
+    final hasBack = onBack != null || Navigator.of(context).canPop();
+    final hasMenu = !hasBack && AppMenuButton.drawerScaffoldOf(context) != null;
+
     return DecoratedBox(
       decoration: const BoxDecoration(
         color: AppColors.paper,
@@ -103,7 +89,7 @@ class FlorexTitleBar extends StatelessWidget implements PreferredSizeWidget {
           height: 66,
           child: Row(
             children: [
-              if (onBack != null || canPop)
+              if (hasBack)
                 IconButton(
                   onPressed: onBack ?? () => Navigator.of(context).maybePop(),
                   tooltip: 'Back',
@@ -111,24 +97,24 @@ class FlorexTitleBar extends StatelessWidget implements PreferredSizeWidget {
                   color: AppColors.plum,
                 )
               else
-                AppMenuButton.drawerScaffoldOf(context) == null
-                    ? const SizedBox(width: AppDimens.gutter)
-                    : const AppMenuButton(),
+                const SizedBox(width: AppDimens.gutter),
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: AppText.h4, overflow: TextOverflow.ellipsis),
+                    Text(title, style: AppText.h4, maxLines: 1, overflow: TextOverflow.ellipsis),
                     if (subtitle case final String line)
-                      Text(line, style: AppText.micro, overflow: TextOverflow.ellipsis),
+                      Text(line, style: AppText.micro, maxLines: 1, overflow: TextOverflow.ellipsis),
                   ],
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.only(right: AppDimens.gapMd),
+                padding: EdgeInsets.only(left: AppDimens.gapSm, right: hasMenu ? 0 : AppDimens.gapMd),
                 child: trailing ?? const SizedBox.shrink(),
               ),
+              if (hasMenu)
+                const Padding(padding: EdgeInsets.only(right: 6), child: AppMenuButton()),
             ],
           ),
         ),

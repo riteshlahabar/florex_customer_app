@@ -8,7 +8,6 @@ import '../../../../core/presentation/widgets/florex_app_bar.dart';
 import '../../../../core/presentation/widgets/price_line.dart';
 import '../../../../core/presentation/widgets/section_heading.dart';
 import '../../../../core/presentation/widgets/toast.dart';
-import '../../../../core/presentation/widgets/tool_button.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -84,23 +83,10 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen>
     final detail = ref.watch(productDetailProvider(widget.slug));
 
     return Scaffold(
-      appBar: FlorexAppBar(
-        onLogoTap: () => context.go(Routes.home),
+      appBar: FlorexTitleBar(
+        title: detail.value?.product.name ?? 'Product',
         // Opened from a link there is nothing to pop, so back goes to Shop.
         onBack: () => context.canPop() ? context.pop() : context.go(Routes.shop),
-        actions: [
-          ToolButton(
-            icon: Icons.favorite_border,
-            tooltip: 'Wishlist',
-            onPressed: () => context.goTo(Routes.wishlist),
-          ),
-          ToolButton(
-            icon: Icons.shopping_bag_outlined,
-            tooltip: 'Cart',
-            badge: ref.watch(cartCountProvider),
-            onPressed: () => context.goTo(Routes.cart),
-          ),
-        ],
       ),
       body: AsyncView<ProductDetail>(
         value: detail,

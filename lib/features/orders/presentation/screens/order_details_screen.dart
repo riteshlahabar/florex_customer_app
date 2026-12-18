@@ -35,7 +35,7 @@ class OrderDetailsScreen extends ConsumerWidget {
     final tracking = ref.watch(orderDetailViewModelProvider(orderNumber));
 
     return Scaffold(
-      appBar: const FlorexTitleBar(title: 'Order Details'),
+      appBar: FlorexTitleBar(title: 'Order $orderNumber'),
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(orderDetailViewModelProvider(orderNumber)),
         child: AsyncView<OrderTracking>(
@@ -158,7 +158,8 @@ class _Body extends StatelessWidget {
           const SizedBox(height: AppDimens.gapSm),
           PrimaryButton(
             label: 'Back to my orders',
-            onPressed: () => context.go(Routes.orders),
+            // Back to the list it was opened from; a deep link lands on the list.
+            onPressed: () => context.canPop() ? context.pop() : context.go(Routes.orders),
           ),
           const SizedBox(height: AppDimens.gapSm),
           SecondaryButton(

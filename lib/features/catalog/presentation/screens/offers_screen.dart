@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../core/presentation/widgets/async_view.dart';
 import '../../../../core/presentation/widgets/equal_height_grid.dart';
@@ -8,13 +7,11 @@ import '../../../../core/presentation/widgets/florex_app_bar.dart';
 import '../../../../core/presentation/widgets/panels.dart';
 import '../../../../core/presentation/widgets/remote_image.dart';
 import '../../../../core/presentation/widgets/section_heading.dart';
-import '../../../../core/presentation/widgets/tool_button.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../app/presentation/router/app_routes.dart';
 import '../../../app/presentation/router/navigation.dart';
-import '../../../cart/presentation/cart_view_model.dart';
 import '../../domain/category.dart';
 import '../../domain/product_query.dart';
 import '../catalog_providers.dart';
@@ -39,22 +36,7 @@ class OffersScreen extends ConsumerWidget {
     final featured = ref.watch(productListViewModelProvider(_featured));
 
     return Scaffold(
-      appBar: FlorexAppBar(
-        onLogoTap: () => context.go(Routes.home),
-        actions: [
-          ToolButton(
-            icon: Icons.favorite_border,
-            tooltip: 'Wishlist',
-            onPressed: () => context.goTo(Routes.wishlist),
-          ),
-          ToolButton(
-            icon: Icons.shopping_bag_outlined,
-            tooltip: 'Cart',
-            badge: ref.watch(cartCountProvider),
-            onPressed: () => context.goTo(Routes.cart),
-          ),
-        ],
-      ),
+      appBar: const FlorexTitleBar(title: 'Offers'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, AppDimens.gapXl),
         children: [
@@ -196,7 +178,7 @@ class _CollectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InkWell(
-        onTap: () => context.goTo(Routes.shopInCategory(category.slug)),
+        onTap: () => context.goTo(Routes.categoryOf(category.slug)),
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: AppColors.card,

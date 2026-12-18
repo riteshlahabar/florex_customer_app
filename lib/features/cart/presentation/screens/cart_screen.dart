@@ -12,7 +12,6 @@ import '../../../../core/presentation/widgets/section_heading.dart';
 
 import '../../../../core/presentation/widgets/step_indicator.dart';
 import '../../../../core/presentation/widgets/toast.dart';
-import '../../../../core/presentation/widgets/tool_button.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -64,16 +63,7 @@ class CartScreen extends ConsumerWidget {
     final busyLineId = ref.watch(cartLineEditViewModelProvider);
 
     return Scaffold(
-      appBar: FlorexAppBar(
-        onLogoTap: () => context.go(Routes.home),
-        actions: [
-          ToolButton(
-            icon: Icons.favorite_border,
-            tooltip: 'Wishlist',
-            onPressed: () => context.goTo(Routes.wishlist),
-          ),
-        ],
-      ),
+      appBar: const FlorexTitleBar(title: 'Cart'),
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(cartViewModelProvider),
         child: ListView(

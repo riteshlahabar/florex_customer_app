@@ -120,7 +120,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     final onEmailStep = state.step == OtpStep.enterEmail;
 
     return Scaffold(
-      appBar: const FlorexAppBar(),
+      appBar: FlorexTitleBar(title: _isSignup ? 'Create account' : 'Sign in'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(AppDimens.gutter, 18, AppDimens.gutter, AppDimens.gapXl),
         children: [

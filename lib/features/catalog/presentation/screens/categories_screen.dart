@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../core/presentation/widgets/async_view.dart';
 import '../../../../core/presentation/widgets/equal_height_grid.dart';
@@ -14,7 +13,6 @@ import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../app/presentation/router/app_routes.dart';
 import '../../../app/presentation/router/navigation.dart';
-import '../../../cart/presentation/cart_view_model.dart';
 import '../../domain/category.dart';
 import '../catalog_providers.dart';
 
@@ -37,21 +35,13 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
     final categories = ref.watch(categoriesProvider);
 
     return Scaffold(
-      appBar: FlorexAppBar(
-        onLogoTap: () => context.go(Routes.home),
-        actions: [
-          ToolButton(
-            icon: Icons.search,
-            tooltip: 'Search flowers',
-            onPressed: () => context.goTo(Routes.search),
-          ),
-          ToolButton(
-            icon: Icons.shopping_bag_outlined,
-            tooltip: 'Cart',
-            badge: ref.watch(cartCountProvider),
-            onPressed: () => context.goTo(Routes.cart),
-          ),
-        ],
+      appBar: FlorexTitleBar(
+        title: 'Categories',
+        trailing: ToolButton(
+          icon: Icons.search,
+          tooltip: 'Search flowers',
+          onPressed: () => context.goTo(Routes.search),
+        ),
       ),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(categoriesProvider.future),
@@ -125,7 +115,7 @@ class _CategoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InkWell(
-        onTap: () => context.goTo(Routes.shopInCategory(category.slug)),
+        onTap: () => context.goTo(Routes.categoryOf(category.slug)),
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: AppColors.card,

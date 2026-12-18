@@ -31,8 +31,9 @@ class TabShell extends StatelessWidget {
       },
       child: PhoneFrame(
         child: Scaffold(
-          // The menu: every tab's FlorexAppBar finds this drawer and opens it.
-          drawer: const AppDrawer(),
+          // The menu: the button at the end of every tab's header opens this
+          // drawer, so it slides in from that side.
+          endDrawer: const AppDrawer(),
           body: shell,
           bottomNavigationBar: AppNavBar(
             currentIndex: shell.currentIndex,

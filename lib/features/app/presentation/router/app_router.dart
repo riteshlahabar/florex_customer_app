@@ -92,6 +92,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const NavScaffold(tab: NavTab.shop, child: OffersScreen()),
       ),
       GoRoute(
+        path: '${Routes.category}/:slug',
+        name: RouteNames.category,
+        builder: (_, state) => NavScaffold(
+          tab: NavTab.shop,
+          child: ProductListingScreen(categorySlug: state.pathParameters['slug']),
+        ),
+      ),
+      GoRoute(
         path: '${Routes.product}/:slug',
         name: RouteNames.product,
         builder: (_, state) => NavScaffold(

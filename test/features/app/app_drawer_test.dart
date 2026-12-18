@@ -21,7 +21,11 @@ void main() {
     expect(find.byType(AppDrawer), findsOneWidget);
     expect(find.text('Priya Deshmukh'), findsWidgets);
     expect(find.text('asha@example.com'), findsOneWidget);
-    expect(find.text('PD'), findsOneWidget, reason: 'initials stand in for a missing photo');
+    expect(
+      find.descendant(of: find.byType(AppDrawer), matching: find.text('PD')),
+      findsOneWidget,
+      reason: 'initials stand in for a missing photo',
+    );
     for (final entry in [
       'Current order',
       'Order history',
@@ -38,6 +42,18 @@ void main() {
         reason: '$entry is missing from the drawer',
       );
     }
+    // The owner removed the description line under every entry.
+    for (final line in ['Photo, name and mobile number', 'Questions, answers and contact', 'Every order and its details']) {
+      expect(find.text(line), findsNothing, reason: '"$line" should be gone');
+    }
+  });
+
+  testWidgets('the drawer slides in from the end, where the menu button is', (tester) async {
+    await AppHarness.open(tester, '/home');
+    await openMenu(tester);
+
+    final drawerLeft = tester.getTopLeft(find.byType(AppDrawer)).dx;
+    expect(drawerLeft, greaterThan(0), reason: 'an end drawer starts right of the screen edge');
   });
 
   testWidgets('an entry closes the drawer, opens its screen, and Back returns', (tester) async {

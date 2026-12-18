@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/presentation/widgets/phone_frame.dart';
+import '../router/app_routes.dart';
 import 'app_nav_bar.dart';
 import 'nav_tabs.dart';
 
@@ -26,6 +27,24 @@ class NavScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    /*
+     | A screen reached with `go` rather than `push` (order placed, "My orders"
+     | after it, a deep link) is the only page on the stack. System Back there
+     | would close the app, so it goes Home instead; a pushed screen pops as
+     | usual.
+     */
+    final isOnlyPage = ModalRoute.of(context)?.isFirst ?? false;
+
+    return PopScope(
+      canPop: !isOnlyPage,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go(Routes.home);
+      },
+      child: _framed(context),
+    );
+  }
+
+  Widget _framed(BuildContext context) {
     return PhoneFrame(
       child: Scaffold(
         /*

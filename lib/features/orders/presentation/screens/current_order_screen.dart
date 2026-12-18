@@ -26,7 +26,7 @@ class CurrentOrderScreen extends ConsumerWidget {
     final session = ref.watch(sessionViewModelProvider);
 
     return Scaffold(
-      appBar: FlorexAppBar(onLogoTap: () => context.go(Routes.home)),
+      appBar: const FlorexTitleBar(title: 'Current order'),
       body: AsyncView<User?>(
         value: session,
         onRetry: () => ref.invalidate(sessionViewModelProvider),

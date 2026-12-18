@@ -31,21 +31,19 @@ class OrderPlacedScreen extends ConsumerWidget {
     final tracking = ref.watch(orderDetailViewModelProvider(orderNumber));
 
     return Scaffold(
-      appBar: FlorexAppBar(
-        onLogoTap: () => context.go(Routes.home),
-        actions: [
-          TextButton(
-            onPressed: () => context.go(Routes.orders),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('My Orders', style: AppText.link),
-                const SizedBox(width: 4),
-                const Icon(Icons.north_east, size: 11, color: AppColors.plum),
-              ],
-            ),
+      appBar: FlorexTitleBar(
+        title: 'Order placed',
+        trailing: TextButton(
+          onPressed: () => context.go(Routes.orders),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('My Orders', style: AppText.link),
+              const SizedBox(width: 4),
+              const Icon(Icons.north_east, size: 11, color: AppColors.plum),
+            ],
           ),
-        ],
+        ),
       ),
       body: AsyncView<OrderTracking>(
         value: tracking,
