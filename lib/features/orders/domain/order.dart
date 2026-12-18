@@ -74,6 +74,7 @@ class Order {
     this.slotLabel,
     this.couponCode,
     this.rejectionReason,
+    this.cancellationClosedReason,
     this.placedOn,
   });
 
@@ -106,6 +107,7 @@ class Order {
         pincode: recipient.strOrNull('pincode'),
       ),
       rejectionReason: json.strOrNull('rejection_reason'),
+      cancellationClosedReason: json.strOrNull('cancellation_closed_reason'),
       placedOn: ServerDate.maybe(json['placed_on'], json['placed_on_iso']),
     );
   }
@@ -134,6 +136,10 @@ class Order {
   /// The delivery address as it was when the order was placed.
   final List<String> addressLines;
   final String? rejectionReason;
+
+  /// Why this order can no longer be cancelled, worded by the server (the
+  /// cutoff is an admin setting). Null when there is nothing to explain.
+  final String? cancellationClosedReason;
   final ServerDate? placedOn;
 
   /// Delivered: each line may now be reviewed.

@@ -43,4 +43,10 @@ class AppBootstrap {
   final List<MenuItem> menu;
   final List<Category> categories;
   final Map<String, VersionPolicy> versions;
+
+  /// The store's name as admin set it (`brand.name`), or null when unset.
+  String? get brandName {
+    final name = settings['brand.name'];
+    return name is String && name.trim().isNotEmpty ? name.trim() : null;
+  }
 }

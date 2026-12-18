@@ -241,6 +241,7 @@ class ScreenApi implements ApiClient {
           ]),
         '/content/bootstrap' => ok({
             'settings': {
+              'brand.name': 'FLOREX',
               'contact.topics': ['Order or delivery question', 'Feedback'],
             },
           }),

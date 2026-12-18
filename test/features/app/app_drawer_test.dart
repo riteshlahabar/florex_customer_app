@@ -1,5 +1,6 @@
 import 'package:customer_florex_app/features/app/presentation/widgets/drawer/app_drawer.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
@@ -75,6 +76,19 @@ void main() {
     await tester.tap(find.text('SIGN IN'));
     await AppHarness.settle(tester);
     expect(app.location, '/sign-in');
+  });
+
+  testWidgets('a guest sees the whole welcome, store name from the server, on a 720px phone', (tester) async {
+    await AppHarness.open(tester, '/home', signedIn: false);
+    // 720 physical pixels at 2x: a 360dp-wide phone, as on the test device.
+    tester.view
+      ..devicePixelRatio = 2
+      ..physicalSize = const Size(720, 1600);
+    await AppHarness.settle(tester);
+    await openMenu(tester);
+
+    final title = tester.renderObject<RenderParagraph>(find.text('Welcome to FLOREX'));
+    expect(title.didExceedMaxLines, isFalse, reason: 'the title must not be cut off');
   });
 
   testWidgets('signing out from the drawer asks first, then goes home as a guest', (tester) async {

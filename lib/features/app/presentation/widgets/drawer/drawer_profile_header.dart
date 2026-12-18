@@ -8,11 +8,16 @@ import '../../../../auth/presentation/widgets/user_avatar.dart';
 
 /// The top of the drawer: who is signed in, or an invitation to sign in.
 class DrawerProfileHeader extends StatelessWidget {
-  const DrawerProfileHeader({required this.user, required this.onSignIn, super.key});
+  const DrawerProfileHeader({required this.user, required this.onSignIn, this.brandName, super.key});
 
   /// Null for a guest.
   final User? user;
   final VoidCallback onSignIn;
+
+  /// The store name from the server's settings; null until bootstrap answers.
+  final String? brandName;
+
+  String get _guestTitle => brandName == null ? 'Welcome' : 'Welcome to $brandName';
 
   static const _gradient = LinearGradient(
     begin: Alignment.topLeft,
@@ -41,10 +46,12 @@ class DrawerProfileHeader extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      customer?.displayName ?? 'Welcome to FLOREX',
+                      customer?.displayName ?? _guestTitle,
                       style: AppText.h3.copyWith(color: AppColors.card),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      // A guest's welcome wraps and always reads in full on a
+                      // narrow drawer; a long customer name stops at two lines.
+                      maxLines: customer == null ? null : 2,
+                      overflow: customer == null ? null : TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 3),
                     Text(

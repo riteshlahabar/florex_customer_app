@@ -44,6 +44,14 @@ sealed class HomeSection {
 final class HeroSliderSection extends HomeSection {
   const HeroSliderSection({required super.id, required this.banners, super.title, super.subtitle, super.config});
   final List<Banner> banners;
+
+  /// How long each slide shows before the next (`config.seconds_per_slide`,
+  /// an admin setting). Null when missing or not positive: no autoplay.
+  Duration? get slideInterval {
+    final seconds = config['seconds_per_slide'];
+    final value = seconds is num ? seconds.toInt() : int.tryParse('${seconds ?? ''}');
+    return value == null || value <= 0 ? null : Duration(seconds: value);
+  }
 }
 
 final class CategoryGridSection extends HomeSection {

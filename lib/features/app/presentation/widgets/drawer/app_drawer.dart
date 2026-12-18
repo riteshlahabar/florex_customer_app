@@ -8,6 +8,7 @@ import '../../../../../core/theme/app_dimens.dart';
 import '../../../../../core/theme/app_text_styles.dart';
 import '../../../../auth/presentation/session_view_model.dart';
 import '../../../../notifications/presentation/notifications_view_model.dart';
+import '../../app_providers.dart';
 import '../../router/app_routes.dart';
 import '../../router/navigation.dart';
 import 'drawer_menu_item.dart';
@@ -63,6 +64,7 @@ class AppDrawer extends ConsumerWidget {
         children: [
           DrawerProfileHeader(
             user: user,
+            brandName: ref.watch(bootstrapProvider).value?.brandName,
             onSignIn: () => _open(context, Routes.signIn),
           ),
           Expanded(

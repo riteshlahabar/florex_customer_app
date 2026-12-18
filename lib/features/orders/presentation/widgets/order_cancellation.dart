@@ -14,7 +14,8 @@ import '../order_view_models.dart';
 ///
 /// Before processing starts the order is cancelled outright. After that the
 /// customer can only ask, and FLOREX decides - so the button, the question and
-/// the result all say "request". Draws nothing when neither is possible.
+/// the result all say "request". When neither is possible it shows the
+/// server's `cancellation_closed_reason`, or nothing if the server sends none.
 class OrderCancellation extends ConsumerStatefulWidget {
   const OrderCancellation({required this.order, super.key});
 
@@ -93,7 +94,12 @@ class _OrderCancellationState extends ConsumerState<OrderCancellation> {
         tone: NoticeTone.info,
       );
     }
-    if (!_order.isCancellable && !_order.canRequestCancellation) return const SizedBox.shrink();
+    if (!_order.isCancellable && !_order.canRequestCancellation) {
+      // The server says why when it has a reason; otherwise draw nothing.
+      final reason = _order.cancellationClosedReason?.trim() ?? '';
+      if (reason.isEmpty) return const SizedBox.shrink();
+      return Text(reason, style: AppText.micro.copyWith(color: AppColors.muted));
+    }
 
     return SecondaryButton(
       label: _order.canRequestCancellation ? 'Request cancellation' : 'Cancel this order',
