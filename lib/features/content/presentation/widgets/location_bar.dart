@@ -26,29 +26,35 @@ class LocationBar extends ConsumerWidget {
     };
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(22, 0, 22, 15),
+      padding: const EdgeInsets.fromLTRB(22, 12, 22, 12),
       child: Row(
         children: [
           const Icon(Icons.location_on_outlined, size: 13, color: AppColors.muted),
           const SizedBox(width: 5),
-          Text('DELIVERING TO ', style: AppText.micro.copyWith(fontSize: 10)),
-          Flexible(
-            child: Text(
-              place,
-              style: AppText.caption.copyWith(
-                color: AppColors.plum,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
+          // One run of text, so a long area name wraps instead of being cut off.
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                text: 'DELIVERING TO ',
+                style: AppText.micro,
+                children: [
+                  TextSpan(
+                    text: place,
+                    style: AppText.caption.copyWith(
+                      color: AppColors.plum,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
               ),
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          const Spacer(),
           InkWell(
             onTap: () => showPincodeSheet(context),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppDimens.gapXs, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: AppDimens.gapXs, vertical: 6),
               child: Text(
                 'CHANGE',
                 style: AppText.micro.copyWith(

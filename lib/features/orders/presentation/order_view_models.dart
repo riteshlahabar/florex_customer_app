@@ -25,14 +25,19 @@ class OrderDetailViewModel extends AsyncNotifier<OrderTracking> {
   @override
   Future<OrderTracking> build() => ref.watch(orderHistoryRepositoryProvider).tracking(orderNumber);
 
-  /// Only offered when `order.isCancellable`; the server re-checks.
-  Future<Failure?> cancel({String? reason}) async {
-    final failure = await runMutation(() => ref.read(orderHistoryRepositoryProvider).cancel(orderNumber, reason: reason));
+  /// Offered when the order can be cancelled or a cancellation asked for; the
+  /// server decides which of the two it does, and `isCancelled` reports it.
+  Future<({Failure? failure, bool isCancelled})> cancel({String? reason}) async {
+    Order? order;
+    final failure = await runMutation(() async {
+      order = await ref.read(orderHistoryRepositoryProvider).cancel(orderNumber, reason: reason);
+    });
+    if (!ref.mounted) return (failure: failure, isCancelled: order?.status == 'cancelled');
     if (failure == null) {
       ref.invalidateSelf();
       ref.invalidate(ordersListViewModelProvider);
     }
-    return failure;
+    return (failure: failure, isCancelled: order?.status == 'cancelled');
   }
 }
 

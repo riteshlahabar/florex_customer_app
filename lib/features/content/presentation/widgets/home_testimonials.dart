@@ -30,7 +30,7 @@ class HomeTestimonials extends StatelessWidget {
           ),
         ),
         SizedBox(
-          height: 168,
+          height: AppDimens.textExtent(context, fixed: 56, text: 138),
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: EdgeInsets.zero,

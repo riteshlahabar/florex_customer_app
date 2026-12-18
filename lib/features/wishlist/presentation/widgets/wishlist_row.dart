@@ -11,6 +11,7 @@ import '../../../app/presentation/router/app_routes.dart';
 import '../../../app/presentation/router/navigation.dart';
 import '../../../catalog/domain/product_card.dart';
 import '../../../catalog/presentation/widgets/product_card_actions.dart';
+import '../../../catalog/presentation/widgets/stock_labels.dart';
 import '../wishlist_view_model.dart';
 
 /// A saved product as the design draws it: photo on the left, details on the
@@ -81,7 +82,7 @@ class _WishlistRowState extends ConsumerState<WishlistRow> with ProductCardActio
                     const SizedBox(height: 5),
                     Text(
                       _product.name,
-                      style: AppText.h5.copyWith(fontSize: 15),
+                      style: AppText.h5,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -95,15 +96,15 @@ class _WishlistRowState extends ConsumerState<WishlistRow> with ProductCardActio
                       children: [
                         Expanded(
                           child: CardActionButton(
-                            label: _product.isAvailable ? 'Add to cart' : 'Sold out',
+                            label: _product.addLabel,
                             isFilled: true,
                             isBusy: _isAdding,
-                            onPressed: _product.isAvailable ? _add : null,
+                            onPressed: _product.canBuy ? _add : null,
                           ),
                         ),
                         const SizedBox(width: 7),
                         SizedBox(
-                          width: 78,
+                          width: 72,
                           child: CardActionButton(
                             label: 'Remove',
                             isBusy: _isRemoving,

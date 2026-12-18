@@ -81,23 +81,14 @@ class NotificationRow extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            notification.title,
-                            style: AppText.caption.copyWith(
-                              color: AppColors.plum,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                            maxLines: 2,
-                          ),
-                        ),
-                        if (notification.createdAt case final at?)
-                          Text(at.display, style: AppText.micro.copyWith(fontSize: 8)),
-                      ],
+                    Text(
+                      notification.title,
+                      style: AppText.label.copyWith(color: AppColors.plum),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
+                    // Under the title: beside it, it would leave the title half the row.
+                    if (notification.createdAt case final at?) Text(at.display, style: AppText.micro),
                     const SizedBox(height: 5),
                     Text(notification.body, style: AppText.micro),
                   ],

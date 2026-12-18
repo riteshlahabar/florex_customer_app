@@ -19,7 +19,6 @@ class TagBadge extends StatelessWidget {
           label.toUpperCase(),
           style: AppText.nano.copyWith(
             color: AppColors.card,
-            fontSize: 7,
             letterSpacing: 0.5,
           ),
         ),
@@ -35,15 +34,16 @@ class StatusPill extends StatelessWidget {
     super.key,
   });
 
-  /// Pills for the states the API reports, coloured by meaning.
-  factory StatusPill.forOrderStatus(String status, {String? label}) {
+  /// Pills for the states the API reports, coloured by meaning. [status] is a
+  /// code and only picks the colour; [label] is what the customer reads.
+  factory StatusPill.forOrderStatus(String status, {required String label}) {
     final (fg, bg) = switch (status) {
       'delivered' || 'completed' => (AppColors.green, const Color(0xFFEFF7EB)),
       'cancelled' || 'failed' => (AppColors.danger, const Color(0xFFFDEEF1)),
       'pending_payment' || 'pending' => (AppColors.amberInk, AppColors.amberSurface),
       _ => (AppColors.plum, AppColors.blush),
     };
-    return StatusPill(label: label ?? status, foreground: fg, background: bg);
+    return StatusPill(label: label, foreground: fg, background: bg);
   }
 
   final String label;
@@ -60,6 +60,31 @@ class StatusPill extends StatelessWidget {
         child: Text(
           label.toUpperCase(),
           style: AppText.nano.copyWith(color: foreground, letterSpacing: 0.7),
+        ),
+      );
+}
+
+/// The small count over an icon: cart items, unread notifications.
+class CountBadge extends StatelessWidget {
+  const CountBadge(this.count, {this.max = 99, super.key});
+
+  final int count;
+
+  /// Anything above this is shown as "[max]+".
+  final int max;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        constraints: const BoxConstraints(minWidth: 17, minHeight: 17),
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        decoration: const BoxDecoration(
+          color: AppColors.accent,
+          borderRadius: BorderRadius.all(Radius.circular(AppDimens.radiusPill)),
+        ),
+        child: Text(
+          count > max ? '$max+' : '$count',
+          textAlign: TextAlign.center,
+          style: AppText.nano.copyWith(color: AppColors.card, letterSpacing: 0),
         ),
       );
 }

@@ -5,23 +5,20 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/presentation/widgets/async_view.dart';
 import '../../../../core/presentation/widgets/checkout_hero.dart';
 import '../../../../core/presentation/widgets/florex_app_bar.dart';
-import '../../../../core/presentation/widgets/florex_buttons.dart';
 import '../../../../core/presentation/widgets/notice_strip.dart';
-import '../../../../core/presentation/widgets/price_line.dart';
 import '../../../../core/presentation/widgets/section_heading.dart';
 import '../../../../core/presentation/widgets/step_indicator.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../app/presentation/router/app_routes.dart';
-import '../../domain/order_parts.dart';
 import '../checkout_draft.dart';
 import '../checkout_view_model.dart';
 import '../widgets/checkout_card.dart';
 import '../widgets/checkout_payment_section.dart';
 import '../widgets/checkout_review_sections.dart';
+import '../widgets/checkout_summary.dart';
 
-/// "Secure Checkout": review, then place and pay.
+/// "Secure Checkout": review, choose how to pay, then place the order.
 ///
 /// The totals shown are the server's quote, and that quote's figure is sent
 /// back when placing - if the price moved the server answers PRICE_CHANGED,
@@ -67,7 +64,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     if (details == null) return;
 
     await checkout.requestQuote(details);
-    if (!mounted || ref.read(checkoutViewModelProvider).step != CheckoutStep.quoted) return;
+    if (!mounted) return;
+    // A failure here means the payment method chosen is no longer offered: the
+    // customer looks at what is left before anything is placed.
+    final quoted = ref.read(checkoutViewModelProvider);
+    if (quoted.step != CheckoutStep.quoted || quoted.failure != null) return;
 
     await checkout.placeAndPay();
     if (!mounted) return;
@@ -106,9 +107,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             title: 'Secure Checkout',
             intro: 'Confirm your details, delivery schedule and payment method.',
           ),
-          const StepIndicator(steps: StepIndicator.checkoutSteps, currentIndex: 2),
-          if (NoticeStrip.forFailure(checkout.failure, onRetry: _quote) case final Widget notice)
-            notice,
+          const StepIndicator(steps: StepIndicator.checkoutSteps, currentIndex: 3),
           CustomerInformationSection(address: draft.address!),
           DeliveryScheduleSection(
             draft: draft,
@@ -117,146 +116,29 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           const CheckoutPaymentSection(),
           CheckoutCard(
             title: 'Order summary',
-            child: _Summary(
+            child: CheckoutSummary(
               quote: checkout.quote,
               isBusy: isBusy,
               step: checkout.step,
+              paymentMethod: checkout.paymentMethod,
               onRetry: _quote,
               onPlace: _place,
+              // Next to the button, so a failed order is seen where it was tapped.
+              failureNotice: NoticeStrip.forFailure(checkout.failure, onRetry: _quote),
             ),
           ),
           const SizedBox(height: 17),
           Text(
             'Delivery charges are calculated from the serviceable delivery area. '
-            'Your order is confirmed only after successful payment and PIN / slot '
-            'validation.',
-            style: AppText.micro.copyWith(fontSize: 9),
+            'Your PIN code and slot are checked again when you place the order, and '
+            'an order is only final once it is confirmed.',
+            style: AppText.micro,
             textAlign: TextAlign.center,
           ),
         ],
       ),
     );
   }
-}
-
-class _Summary extends StatelessWidget {
-  const _Summary({
-    required this.quote,
-    required this.isBusy,
-    required this.step,
-    required this.onRetry,
-    required this.onPlace,
-  });
-
-  final OrderQuote? quote;
-  final bool isBusy;
-  final CheckoutStep step;
-  final VoidCallback onRetry;
-  final VoidCallback onPlace;
-
-  @override
-  Widget build(BuildContext context) {
-    final quote = this.quote;
-    if (quote == null) {
-      return step == CheckoutStep.quoting
-          ? const LoadingBlock(height: 140)
-          : Column(
-              children: [
-                Text(
-                  'We could not price this order. Please try again.',
-                  style: AppText.caption,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: AppDimens.gapMd),
-                SecondaryButton(
-                  label: 'Get a price',
-                  height: AppDimens.buttonHeightSm,
-                  onPressed: onRetry,
-                ),
-              ],
-            );
-    }
-
-    final totals = quote.totals;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final line in quote.lines) _QuoteLine(line: line),
-        const SizedBox(height: AppDimens.gapSm),
-        TotalRow(label: 'Subtotal', value: totals.subtotal.display),
-        if (!totals.discount.isZero)
-          TotalRow(
-            label: 'Coupon discount',
-            value: '− ${totals.discount.display}',
-            isCredit: true,
-          ),
-        TotalRow(label: 'Delivery charges', value: totals.deliveryCharge.display),
-        if (!totals.tax.isZero) TotalRow(label: 'Taxes', value: totals.tax.display),
-        const Divider(height: 20),
-        TotalRow(label: 'Total payable', value: totals.total.display, isEmphasised: true),
-        const SizedBox(height: AppDimens.gapMd),
-        PrimaryButton(
-          label: 'Place order & pay ${totals.total.display}',
-          height: 50,
-          isBusy: isBusy,
-          onPressed: step == CheckoutStep.quoted ? onPlace : null,
-        ),
-        const SizedBox(height: AppDimens.gapMd),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.lock_outline, size: 11, color: AppColors.muted),
-            const SizedBox(width: 5),
-            Text(
-              'Secure checkout · online prepaid payment',
-              style: AppText.micro.copyWith(fontSize: 9),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _QuoteLine extends StatelessWidget {
-  const _QuoteLine({required this.line});
-
-  final OrderLine line;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: AppDimens.gapMd),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    line.productName,
-                    style: AppText.caption.copyWith(
-                      color: AppColors.ink,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    [
-                      if (line.variantName case final String variant) variant,
-                      'Qty ${line.quantity}',
-                    ].join(' · '),
-                    style: AppText.micro.copyWith(fontSize: 9),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: AppDimens.gapSm),
-            Text(line.lineTotal.display, style: AppText.price.copyWith(fontSize: 12)),
-          ],
-        ),
-      );
 }
 
 /// Reached only if checkout is opened without a chosen address or schedule

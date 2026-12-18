@@ -56,7 +56,7 @@ class SearchField extends StatelessWidget {
                 cursorColor: AppColors.plum,
                 decoration: InputDecoration(
                   hintText: hint,
-                  hintStyle: AppText.input.copyWith(color: const Color(0xFF977D89)),
+                  hintStyle: AppText.bodySmall.copyWith(height: 1.3, color: const Color(0xFF977D89)),
                   isDense: true,
                   filled: false,
                   border: InputBorder.none,

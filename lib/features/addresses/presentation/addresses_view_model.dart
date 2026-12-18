@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/di/core_providers.dart';
 import '../../../core/error/failure.dart';
 import '../../../core/presentation/mutation.dart';
+import '../../delivery/domain/delivery_models.dart';
+import '../../delivery/presentation/delivery_providers.dart';
 import '../data/address_repository_impl.dart';
 import '../domain/address.dart';
 import '../domain/address_repository.dart';
@@ -24,6 +26,16 @@ class AddressesViewModel extends AsyncNotifier<List<Address>> {
   Future<Failure?> delete(int id) => _write(() => _repo.delete(id));
 
   Future<Failure?> makeDefault(int id) => _write(() => _repo.makeDefault(id));
+
+  /// Where [pincode] is, to fill in a blank district and state. Null when it
+  /// cannot be looked up: the customer types them instead.
+  Future<Serviceability?> placeOf(String pincode) async {
+    Serviceability? place;
+    final failure = await runMutation(() async {
+      place = await ref.read(deliveryRepositoryProvider).checkPincode(pincode);
+    });
+    return failure == null ? place : null;
+  }
 
   Future<Failure?> _write(Future<void> Function() action) => runMutation(() async {
         await action();

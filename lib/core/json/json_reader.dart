@@ -28,6 +28,13 @@ extension JsonReader on Map<String, dynamic> {
 
   bool flag(String key) => this[key] == true;
 
+  /// A boolean that falls back to [fallback] when the key is missing or not a
+  /// boolean - for a flag an older API may not send yet.
+  bool flagOr(String key, {required bool fallback}) {
+    final value = this[key];
+    return value is bool ? value : fallback;
+  }
+
   Map<String, dynamic> obj(String key) {
     final value = this[key];
     if (value is Map<String, dynamic>) return value;

@@ -26,17 +26,21 @@ class OrderCard extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(15, 14, 12, 12),
-              child: Row(
+              // A Wrap: a long status ("Awaiting confirmation") drops below the
+              // reference instead of squeezing it.
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppDimens.gapSm,
+                runSpacing: AppDimens.gapSm,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('ORDER REFERENCE', style: AppText.nano.copyWith(letterSpacing: 1.1)),
-                        const SizedBox(height: 4),
-                        Text(order.orderNumber, style: AppText.h5.copyWith(fontSize: 15)),
-                      ],
-                    ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('ORDER REFERENCE', style: AppText.nano.copyWith(letterSpacing: 1.1)),
+                      const SizedBox(height: 4),
+                      Text(order.orderNumber, style: AppText.h5),
+                    ],
                   ),
                   StatusPill.forOrderStatus(order.status, label: order.statusLabel),
                 ],
@@ -55,6 +59,7 @@ class OrderCard extends StatelessWidget {
                           value: order.placedOn?.display ?? '—',
                         ),
                       ),
+                      const SizedBox(width: AppDimens.gapSm),
                       Expanded(
                         child: _Fact(
                           label: 'DELIVERY DATE',
@@ -72,10 +77,16 @@ class OrderCard extends StatelessWidget {
                           value: '${order.itemCount} ${order.itemCount == 1 ? 'item' : 'items'}',
                         ),
                       ),
+                      const SizedBox(width: AppDimens.gapSm),
                       Expanded(
                         child: _Fact(label: 'ORDER TOTAL', value: order.total.display),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: AppDimens.gapMd),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: _Fact(label: 'PAYMENT', value: order.payment.statusLabel),
                   ),
                 ],
               ),
@@ -112,12 +123,12 @@ class _Fact extends StatelessWidget {
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: AppText.nano.copyWith(fontSize: 7, letterSpacing: 1)),
+          Text(label, style: AppText.nano),
           const SizedBox(height: 3),
           Text(
             value,
             style: AppText.caption.copyWith(color: AppColors.ink, fontWeight: FontWeight.w700),
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
         ],

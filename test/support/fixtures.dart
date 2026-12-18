@@ -32,7 +32,10 @@ Map<String, dynamic> cartJson({int itemCount = 1, int totalPaise = 49900}) => {
 
 Map<String, dynamic> userJson() => {'id': 1, 'name': 'Asha', 'email': 'asha@example.com', 'phone': null};
 
-Map<String, dynamic> quoteJson(int expectedTotalPaise) => {
+const codJson = {'value': 'cod', 'label': 'Cash on delivery'};
+const razorpayJson = {'value': 'razorpay', 'label': 'Online (Razorpay)'};
+
+Map<String, dynamic> quoteJson(int expectedTotalPaise, {List<Map<String, String>> methods = const [codJson]}) => {
       'items': [],
       'subtotal': money(expectedTotalPaise),
       'discount': money(0),
@@ -40,6 +43,7 @@ Map<String, dynamic> quoteJson(int expectedTotalPaise) => {
       'tax': money(0),
       'total': money(expectedTotalPaise),
       'expected_total_paise': expectedTotalPaise,
+      'payment_methods': methods,
     };
 
 Map<String, dynamic> orderSummaryJson(String number) =>

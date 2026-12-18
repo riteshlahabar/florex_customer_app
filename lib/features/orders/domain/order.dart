@@ -1,9 +1,11 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../core/json/json_reader.dart';
+import '../../../core/types/address_format.dart' as format;
 import '../../../core/types/money.dart';
 import '../../../core/types/server_date.dart';
 import 'order_parts.dart';
+import 'order_payment.dart';
 
 /// An order in a list. Show [statusLabel] as given: the label for
 /// `awaiting_confirmation` never reads as confirmed (business rule 5).
@@ -15,6 +17,7 @@ class OrderSummary {
     required this.statusLabel,
     required this.total,
     required this.itemCount,
+    required this.payment,
     this.deliveryDate,
     this.placedOn,
   });
@@ -25,6 +28,7 @@ class OrderSummary {
         statusLabel: json.str('status_label'),
         total: Money.fromJson(json.obj('total')),
         itemCount: json.intOrNull('item_count') ?? 0,
+        payment: OrderPayment.fromJson(json),
         deliveryDate: ServerDate.maybe(json['delivery_date'], json['delivery_date_iso']),
         placedOn: ServerDate.maybe(json['placed_on'], json['placed_on_iso']),
       );
@@ -34,6 +38,7 @@ class OrderSummary {
   final String statusLabel;
   final Money total;
   final int itemCount;
+  final OrderPayment payment;
   final ServerDate? deliveryDate;
   final ServerDate? placedOn;
 }
@@ -44,14 +49,15 @@ class Order {
     required this.orderNumber,
     required this.status,
     required this.statusLabel,
-    required this.paymentStatus,
+    required this.payment,
     required this.isAwaitingConfirmation,
     required this.isCancellable,
+    required this.canRequestCancellation,
+    required this.isAwaitingCancellation,
     required this.lines,
     required this.totals,
     required this.recipientName,
-    required this.fullAddress,
-    required this.pincode,
+    required this.addressLines,
     this.deliveryDate,
     this.slotLabel,
     this.couponCode,
@@ -66,17 +72,27 @@ class Order {
       orderNumber: json.str('order_number'),
       status: json.str('status'),
       statusLabel: json.str('status_label'),
-      paymentStatus: json.strOrNull('payment_status') ?? '',
+      payment: OrderPayment.fromJson(json),
       isAwaitingConfirmation: json.flag('is_awaiting_confirmation'),
-      isCancellable: json.flag('is_cancellable'),
+      // An unpaid online order is not the customer's to cancel: it expires.
+      isCancellable: json.flag('is_cancellable') && !json.flag('is_awaiting_payment'),
+      canRequestCancellation: json.flag('can_request_cancellation'),
+      isAwaitingCancellation: json.strOrNull('cancellation_requested_on') != null,
       lines: json.list('items', OrderLine.fromJson),
       totals: OrderTotals.fromJson(json.obj('totals')),
       couponCode: json.objOrNull('coupon')?.strOrNull('code'),
       deliveryDate: ServerDate.maybe(delivery['date'], delivery['date_iso']),
       slotLabel: delivery.strOrNull('slot'),
       recipientName: recipient.strOrNull('name') ?? '',
-      fullAddress: recipient.strOrNull('full_address') ?? '',
-      pincode: recipient.strOrNull('pincode') ?? '',
+      addressLines: format.addressLines(
+        fullAddress: recipient.strOrNull('full_address'),
+        area: recipient.strOrNull('area'),
+        city: recipient.strOrNull('city'),
+        landmark: recipient.strOrNull('landmark'),
+        district: recipient.strOrNull('district'),
+        state: recipient.strOrNull('state'),
+        pincode: recipient.strOrNull('pincode'),
+      ),
       rejectionReason: json.strOrNull('rejection_reason'),
       placedOn: ServerDate.maybe(json['placed_on'], json['placed_on_iso']),
     );
@@ -85,17 +101,26 @@ class Order {
   final String orderNumber;
   final String status;
   final String statusLabel;
-  final String paymentStatus;
+  final OrderPayment payment;
   final bool isAwaitingConfirmation;
+
+  /// FLOREX has not started: cancelling takes effect straight away.
   final bool isCancellable;
+
+  /// FLOREX has started: the customer can only ask, and an admin decides.
+  final bool canRequestCancellation;
+
+  /// Asked already, not answered yet.
+  final bool isAwaitingCancellation;
   final List<OrderLine> lines;
   final OrderTotals totals;
   final String? couponCode;
   final ServerDate? deliveryDate;
   final String? slotLabel;
   final String recipientName;
-  final String fullAddress;
-  final String pincode;
+
+  /// The delivery address as it was when the order was placed.
+  final List<String> addressLines;
   final String? rejectionReason;
   final ServerDate? placedOn;
 }

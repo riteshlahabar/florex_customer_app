@@ -87,7 +87,7 @@ class _Body extends ConsumerWidget {
         else ...[
           SectionHeading(
             title: 'Your saved addresses',
-            style: AppText.h4.copyWith(fontSize: 19),
+            style: AppText.h4,
             trailingLabel: 'SELECT ONE',
           ),
           const SizedBox(height: AppDimens.gapMd),
@@ -177,7 +177,7 @@ class _AddButton extends StatelessWidget {
                   style: AppText.micro.copyWith(
                     color: AppColors.plum,
                     fontWeight: FontWeight.w700,
-                    letterSpacing: 0.54,
+                    letterSpacing: 0.4,
                   ),
                 ),
               ],
@@ -189,7 +189,7 @@ class _AddButton extends StatelessWidget {
 
 /// The dashed "add" affordance the design uses for an empty slot.
 class DottedOutline extends StatelessWidget {
-  const DottedOutline({required this.child, this.height = 45, super.key});
+  const DottedOutline({required this.child, this.height = 48, super.key});
 
   final Widget child;
   final double height;

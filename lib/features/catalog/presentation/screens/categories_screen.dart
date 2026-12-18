@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/presentation/widgets/async_view.dart';
+import '../../../../core/presentation/widgets/equal_height_grid.dart';
 import '../../../../core/presentation/widgets/florex_app_bar.dart';
 import '../../../../core/presentation/widgets/remote_image.dart';
 import '../../../../core/presentation/widgets/search_field.dart';
@@ -101,17 +102,9 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                         message: 'No category is called "$_filter". Try another word.',
                       )
                     else
-                      GridView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        padding: EdgeInsets.zero,
+                      EqualHeightGrid(
+                        spacing: 13,
                         itemCount: shown.length,
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          crossAxisSpacing: 13,
-                          mainAxisSpacing: 13,
-                          mainAxisExtent: 220,
-                        ),
                         itemBuilder: (_, i) => _CategoryCard(category: shown[i]),
                       ),
                   ],
@@ -158,11 +151,12 @@ class _CategoryCard extends StatelessWidget {
                         Expanded(
                           child: Text(
                             category.name,
-                            style: AppText.h4.copyWith(fontSize: 16),
+                            style: AppText.h5,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
+                        const SizedBox(height: AppDimens.gapSm),
                         Row(
                           children: [
                             Text(

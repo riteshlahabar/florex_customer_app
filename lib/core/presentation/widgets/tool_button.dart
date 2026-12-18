@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
 import '../../theme/app_dimens.dart';
-import '../../theme/app_text_styles.dart';
+import 'badges.dart';
 
 /// The round, outlined icon button the design puts in every header.
 ///
@@ -50,32 +50,10 @@ class ToolButton extends StatelessWidget {
             Positioned(
               right: -2,
               top: -2,
-              child: _Badge(count: count),
+              child: CountBadge(count),
             ),
         ],
       ),
     );
   }
-}
-
-class _Badge extends StatelessWidget {
-  const _Badge({required this.count});
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        constraints: const BoxConstraints(minWidth: 16),
-        height: 16,
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        alignment: Alignment.center,
-        decoration: const BoxDecoration(
-          color: AppColors.accent,
-          borderRadius: BorderRadius.all(Radius.circular(8)),
-        ),
-        child: Text(
-          count > 99 ? '99+' : '$count',
-          style: AppText.nano.copyWith(color: AppColors.card, letterSpacing: 0),
-        ),
-      );
 }

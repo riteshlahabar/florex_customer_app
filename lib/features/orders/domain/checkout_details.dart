@@ -12,7 +12,10 @@ class CheckoutDetails {
     required this.recipientPhone,
     required this.area,
     required this.fullAddress,
+    this.city,
     this.landmark,
+    this.district,
+    this.state,
     this.specialInstructions,
     this.couponCode,
   });
@@ -26,7 +29,13 @@ class CheckoutDetails {
   final String recipientPhone;
   final String area;
   final String fullAddress;
+  final String? city;
   final String? landmark;
+
+  /// Null for an address saved before the standard format; the server then
+  /// fills it in from the PIN.
+  final String? district;
+  final String? state;
   final String? specialInstructions;
   final String? couponCode;
 
@@ -41,9 +50,15 @@ class CheckoutDetails {
         ...quoteJson(),
         'recipient_name': recipientName.trim(),
         'recipient_phone': recipientPhone.trim(),
-        'area': area.trim(),
         'full_address': fullAddress.trim(),
-        if (landmark != null && landmark!.trim().isNotEmpty) 'landmark': landmark!.trim(),
+        'area': area.trim(),
+        for (final MapEntry(:key, :value) in {
+          'city': city?.trim() ?? '',
+          'landmark': landmark?.trim() ?? '',
+          'district': district?.trim() ?? '',
+          'state': state?.trim() ?? '',
+        }.entries)
+          if (value.isNotEmpty) key: value,
         if (specialInstructions != null && specialInstructions!.trim().isNotEmpty)
           'special_instructions': specialInstructions!.trim(),
         'expected_total_paise': expectedTotalPaise,

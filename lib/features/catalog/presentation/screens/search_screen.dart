@@ -56,6 +56,13 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     setState(() => _term = term.trim());
   }
 
+  /// A submitted search or a picked chip closes the keyboard, so the results
+  /// it brings are not hidden behind it.
+  void _searchAndClose(String term) {
+    FocusScope.of(context).unfocus();
+    _search(term);
+  }
+
   @override
   Widget build(BuildContext context) {
     final hasTerm = _term.length >= 2;
@@ -64,22 +71,27 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     return Scaffold(
       appBar: const FlorexTitleBar(title: 'Search Flowers'),
       body: ListView(
+        // Scrolling the results drops the keyboard out of their way.
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: const EdgeInsets.fromLTRB(17, 22, 17, AppDimens.gapXl),
         children: [
-          const PageHeading(
-            kicker: 'Find your favourite blooms',
-            title: 'Search Flowers',
-            intro: 'Search our collection by flower, bouquet or occasion and '
-                'find just the right arrangement.',
-          ),
+          // The intro gives way once there are results, so they start higher
+          // up the screen, above the keyboard.
+          if (!hasTerm)
+            const PageHeading(
+              kicker: 'Find your favourite blooms',
+              title: 'Search Flowers',
+              intro: 'Search our collection by flower, bouquet or occasion and '
+                  'find just the right arrangement.',
+            ),
           _SearchBox(
             controller: _controller,
             onChanged: _onChanged,
-            onSubmitted: _search,
+            onSubmitted: _searchAndClose,
             onClear: () => _search(''),
           ),
           const SizedBox(height: AppDimens.gapXl),
-          _PopularSearches(onPick: _search),
+          _PopularSearches(onPick: _searchAndClose),
           const SizedBox(height: AppDimens.gapMd),
           if (results == null)
             TintedPanel(
@@ -88,7 +100,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Need a little inspiration?', style: AppText.h4.copyWith(fontSize: 18)),
+                  Text('Need a little inspiration?', style: AppText.h4),
                   const SizedBox(height: 7),
                   Text(
                     'Type at least two letters, or pick a popular search above to '
@@ -103,12 +115,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               state: results,
               onRetry: () => ref.invalidate(searchViewModelProvider(_term)),
               onLoadMore: ref.read(searchViewModelProvider(_term).notifier).loadMore,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 11,
-                mainAxisSpacing: 11,
-                mainAxisExtent: 372,
-              ),
+              gridSpacing: 11,
               header: (context, page) => Padding(
                 padding: const EdgeInsets.only(bottom: 13),
                 child: SectionHeading(

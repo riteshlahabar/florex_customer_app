@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/presentation/widgets/equal_height_grid.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -40,17 +41,10 @@ class ProductVariants extends StatelessWidget {
             ),
           ),
         ),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: EdgeInsets.zero,
+        EqualHeightGrid(
+          columns: 3,
+          spacing: AppDimens.gapSm,
           itemCount: variants.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            crossAxisSpacing: AppDimens.gapSm,
-            mainAxisSpacing: AppDimens.gapSm,
-            mainAxisExtent: 62,
-          ),
           itemBuilder: (_, i) => _VariantTile(
             variant: variants[i],
             isSelected: variants[i].id == selectedId,
@@ -100,13 +94,17 @@ class _VariantTile extends StatelessWidget {
                   ),
                 ),
               ),
-              Text(
-                variant.price?.display ?? '—',
-                style: AppText.caption.copyWith(
-                  color: AppColors.plum,
-                  fontWeight: FontWeight.w700,
+              const SizedBox(height: 3),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  variant.isInStock ? (variant.price?.display ?? '—') : 'Out of Stock',
+                  style: AppText.caption.copyWith(
+                    color: variant.isInStock ? AppColors.plum : AppColors.danger,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  maxLines: 1,
                 ),
-                maxLines: 1,
               ),
             ],
           ),

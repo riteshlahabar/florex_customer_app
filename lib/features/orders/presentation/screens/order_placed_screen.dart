@@ -14,6 +14,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../app/presentation/router/app_routes.dart';
 import '../../domain/order.dart';
 import '../order_view_models.dart';
+import '../widgets/order_next_steps.dart';
 
 /// "Order placed with love": the confirmation screen.
 ///
@@ -38,7 +39,7 @@ class OrderPlacedScreen extends ConsumerWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('My Orders', style: AppText.link.copyWith(fontSize: 11)),
+                Text('My Orders', style: AppText.link),
                 const SizedBox(width: 4),
                 const Icon(Icons.north_east, size: 11, color: AppColors.plum),
               ],
@@ -72,7 +73,7 @@ class _Body extends StatelessWidget {
           const SizedBox(height: AppDimens.gapMd),
           _DeliveryCard(order: order),
           const SizedBox(height: AppDimens.gapXl),
-          const _WhatNext(),
+          OrderNextSteps(isCod: order.payment.isCod),
           const SizedBox(height: AppDimens.gapXl),
           PrimaryButton(
             label: 'View my orders',
@@ -90,8 +91,8 @@ class _Body extends StatelessWidget {
 
 /// "Order placed", never "order confirmed".
 ///
-/// An order is confirmed by FLOREX after the payment is verified on the
-/// server, so this screen says only what is true the moment it appears - the
+/// A cash order is confirmed by FLOREX and an online one by its verified
+/// payment, so this screen says only what is true the moment it appears - the
 /// order exists. Its real state is the status pill below (business rule 5).
 class _SuccessHero extends StatelessWidget {
   const _SuccessHero();
@@ -150,17 +151,21 @@ class _OrderCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(AppDimens.gapLg),
               color: AppColors.blushTint,
-              child: Row(
+              // A Wrap: a long status ("Awaiting confirmation") drops below the
+              // reference instead of squeezing it.
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppDimens.gapSm,
+                runSpacing: AppDimens.gapSm,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('ORDER REFERENCE', style: AppText.nano.copyWith(letterSpacing: 1.1)),
-                        const SizedBox(height: 5),
-                        Text(order.orderNumber, style: AppText.h4.copyWith(fontSize: 18)),
-                      ],
-                    ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('ORDER REFERENCE', style: AppText.nano.copyWith(letterSpacing: 1.1)),
+                      const SizedBox(height: 5),
+                      Text(order.orderNumber, style: AppText.h4),
+                    ],
                   ),
                   StatusPill.forOrderStatus(order.status, label: order.statusLabel),
                 ],
@@ -172,10 +177,11 @@ class _OrderCard extends StatelessWidget {
                 children: [
                   if (order.placedOn case final date?)
                     TotalRow(label: 'Order date', value: date.display),
-                  TotalRow(label: 'Payment', value: 'Online prepaid'),
+                  if (order.payment.methodLabel case final String method)
+                    TotalRow(label: 'Payment', value: method),
                   TotalRow(
                     label: 'Payment status',
-                    value: order.paymentStatus.isEmpty ? '—' : order.paymentStatus,
+                    value: order.payment.statusLabel,
                   ),
                   TotalRow(
                     label: 'Order total',
@@ -215,61 +221,21 @@ class _DeliveryCard extends StatelessWidget {
                       order.deliveryDate?.display,
                       order.slotLabel,
                     ].nonNulls.join(' · '),
-                    style: AppText.caption.copyWith(
-                      color: AppColors.plum,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: AppText.label.copyWith(color: AppColors.plum),
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Delivering to ${order.recipientName}, ${order.pincode}. '
+                    ['Delivering to ${order.recipientName}', ...order.addressLines].join('\n'),
+                    style: AppText.micro,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
                     'Advance booking only, subject to slot confirmation.',
                     style: AppText.micro,
                   ),
                 ],
               ),
             ),
-          ],
-        ),
-      );
-}
-
-class _WhatNext extends StatelessWidget {
-  const _WhatNext();
-
-  static const _steps = [
-    'Payment verification by FLOREX',
-    'Order preparation and confirmation',
-    'Delivery in your selected time slot',
-  ];
-
-  @override
-  Widget build(BuildContext context) => FlorexCard(
-        padding: const EdgeInsets.all(AppDimens.gapLg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('What happens next?', style: AppText.h4.copyWith(fontSize: 17)),
-            const SizedBox(height: AppDimens.gapMd),
-            for (final step in _steps)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppDimens.gapSm),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: const BoxDecoration(
-                        color: AppColors.accent,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: AppDimens.gapMd),
-                    Expanded(child: Text(step, style: AppText.caption)),
-                  ],
-                ),
-              ),
           ],
         ),
       );

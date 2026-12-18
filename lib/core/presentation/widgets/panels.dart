@@ -116,7 +116,7 @@ class PromiseStrip extends StatelessWidget {
                     Text(line.toUpperCase(), style: AppText.kickerSmall),
                     const SizedBox(height: 5),
                   ],
-                  Text(title, style: AppText.h4.copyWith(fontSize: 16)),
+                  Text(title, style: AppText.h5),
                   const SizedBox(height: 4),
                   Text(message, style: AppText.micro),
                 ],

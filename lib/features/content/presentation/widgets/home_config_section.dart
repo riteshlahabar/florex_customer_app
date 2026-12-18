@@ -68,21 +68,13 @@ class _CtaStrip extends StatelessWidget {
                       Text(line.toUpperCase(), style: AppText.kickerSmall),
                     if (section.title case final String title) ...[
                       const SizedBox(height: AppDimens.gapSm),
-                      Text(
-                        title,
-                        style: AppText.h3.copyWith(fontSize: 22),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      // No line limit: the strip grows with the copy (see above),
+                      // so admin campaign text is never cut off.
+                      Text(title, style: AppText.h3),
                     ],
                     if (text case final String body) ...[
                       const SizedBox(height: 6),
-                      Text(
-                        body,
-                        style: AppText.micro,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                      Text(body, style: AppText.micro),
                     ],
                     if (buttonLabel case final String label) ...[
                       const SizedBox(height: AppDimens.gapMd),

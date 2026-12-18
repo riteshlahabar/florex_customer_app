@@ -13,6 +13,7 @@ import '../../../app/presentation/router/navigation.dart';
 import '../../../wishlist/presentation/saved_products.dart';
 import '../../domain/product_card.dart';
 import 'product_card_actions.dart';
+import 'stock_labels.dart';
 
 /// The listing card: tag, photo, heart, centred detail, VIEW / ADD TO CART.
 ///
@@ -74,7 +75,7 @@ class _ProductGridCardState extends ConsumerState<ProductGridCard> with ProductC
             onTap: () => context.goTo(Routes.productOf(_product.slug)),
           ),
           // Expanded, so the buttons sit on the bottom edge of the cell
-          // whatever height the grid gives it.
+          // when its neighbour in the row is taller.
           Expanded(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(8, 10, 8, 11),
@@ -84,44 +85,43 @@ class _ProductGridCardState extends ConsumerState<ProductGridCard> with ProductC
                     Text(
                       category.toUpperCase(),
                       style: AppText.nano
-                          .copyWith(color: const Color(0xFFA28E99), letterSpacing: 0.9),
+                          .copyWith(color: const Color(0xFFA28E99), letterSpacing: 0),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                   const SizedBox(height: 6),
-                  Flexible(
-                    child: Text(
-                      _product.name,
-                      style: AppText.h5,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                  Text(
+                    _product.name,
+                    style: AppText.h5,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
                   if (_product.rating.count > 0) ...[
                     const SizedBox(height: 6),
-                    RatingRow(
-                      rating: _product.rating.average,
-                      reviewCount: _product.rating.count,
-                      starSize: 9,
-                      alignment: MainAxisAlignment.center,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: RatingRow(
+                        rating: _product.rating.average,
+                        reviewCount: _product.rating.count,
+                        starSize: 14,
+                      ),
                     ),
                   ],
                   const Spacer(),
                   const SizedBox(height: 7),
                   if (_product.price case final price?)
-                    PriceLine(
-                      price: price,
-                      compareAt: _product.mrp,
-                      priceStyle: AppText.price.copyWith(fontSize: 14),
-                      alignment: MainAxisAlignment.center,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: PriceLine(price: price, compareAt: _product.mrp),
                     )
                   else
                     Text('Price on request', style: AppText.micro),
                   const SizedBox(height: 9),
                   _Actions(
                     slug: _product.slug,
-                    isAvailable: _product.isAvailable,
+                    addLabel: _product.addLabel,
+                    canBuy: _product.canBuy,
                     isAdding: _isAdding,
                     onAdd: _add,
                     trailingAction: widget.trailingAction,
@@ -164,11 +164,11 @@ class _Photo extends StatelessWidget {
           ),
           if (product.isFeatured)
             const Positioned(left: 7, top: 8, child: TagBadge('Featured')),
-          if (!product.isAvailable)
+          if (product.notBuyableLabel case final String label)
             Positioned(
               left: 7,
               top: 8,
-              child: TagBadge('Sold out', color: AppColors.muted),
+              child: TagBadge(label, color: AppColors.muted),
             ),
           Positioned(
             right: 7,
@@ -187,14 +187,16 @@ class _Photo extends StatelessWidget {
 class _Actions extends StatelessWidget {
   const _Actions({
     required this.slug,
-    required this.isAvailable,
+    required this.addLabel,
+    required this.canBuy,
     required this.isAdding,
     required this.onAdd,
     this.trailingAction,
   });
 
   final String slug;
-  final bool isAvailable;
+  final String addLabel;
+  final bool canBuy;
   final bool isAdding;
   final VoidCallback onAdd;
   final Widget? trailingAction;
@@ -202,7 +204,9 @@ class _Actions extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
         children: [
+          // Two to three, because ADD TO CART is the longer label.
           Expanded(
+            flex: 2,
             child: CardActionButton(
               label: 'View',
               onPressed: () => context.goTo(Routes.productOf(slug)),
@@ -210,12 +214,13 @@ class _Actions extends StatelessWidget {
           ),
           const SizedBox(width: 5),
           Expanded(
+            flex: 3,
             child: trailingAction ??
                 CardActionButton(
-                  label: isAvailable ? 'Add to cart' : 'Sold out',
+                  label: addLabel,
                   isFilled: true,
                   isBusy: isAdding,
-                  onPressed: isAvailable ? onAdd : null,
+                  onPressed: canBuy ? onAdd : null,
                 ),
           ),
         ],

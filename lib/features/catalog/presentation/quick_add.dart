@@ -15,7 +15,7 @@ final quickAddToCartProvider = Provider<Future<Failure?> Function(String slug)>(
   return (slug) async {
     try {
       final detail = await ref.read(catalogRepositoryProvider).product(slug);
-      final variant = detail.product.defaultVariant;
+      final variant = detail.product.preferredVariant;
       if (variant == null) {
         return const BusinessRuleFailure(
           'VARIANT_UNAVAILABLE',

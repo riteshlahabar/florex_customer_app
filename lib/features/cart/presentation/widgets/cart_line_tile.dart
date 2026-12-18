@@ -93,7 +93,9 @@ class _Details extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: AppDimens.gapSm),
-          Row(
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 6,
             children: [
               Text(
                 line.unitPrice.display,
@@ -101,19 +103,15 @@ class _Details extends StatelessWidget {
               ),
               // The line total only says something new once there is more
               // than one of an item.
-              if (line.quantity > 1) ...[
-                const SizedBox(width: 6),
-                Text(
-                  '· ${line.lineTotal.display}',
-                  style: AppText.micro.copyWith(fontSize: 9),
-                ),
-              ],
+              if (line.quantity > 1) Text('· ${line.lineTotal.display}', style: AppText.micro),
             ],
           ),
           const SizedBox(height: 9),
           QuantityStepper(
             quantity: line.quantity,
             onChanged: onQuantityChanged,
+            // A sold-out line can only go down, never up.
+            max: line.isInStock ? 99 : line.quantity,
             isBusy: isBusy,
           ),
           if (line.priceChanged && line.currentUnitPrice != null)
@@ -124,6 +122,11 @@ class _Details extends StatelessWidget {
           if (!line.isAvailable)
             const _Flag(
               'Not available for delivery right now — remove it to continue.',
+              colour: AppColors.danger,
+            )
+          else if (!line.isInStock)
+            const _Flag(
+              'Out of Stock — remove it to continue.',
               colour: AppColors.danger,
             ),
         ],
@@ -141,7 +144,7 @@ class _Flag extends StatelessWidget {
         padding: const EdgeInsets.only(top: 7),
         child: Text(
           message,
-          style: AppText.micro.copyWith(color: colour, fontSize: 9, fontWeight: FontWeight.w700),
+          style: AppText.micro.copyWith(color: colour, fontWeight: FontWeight.w700),
         ),
       );
 }

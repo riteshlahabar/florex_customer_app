@@ -27,10 +27,12 @@ class OrderTimeline extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (var i = 0; i < entries.length; i++)
-          _Step(
-            index: i + 1,
-            entry: entries[i],
-            isLast: i == entries.length - 1,
+          IntrinsicHeight(
+            child: _Step(
+              index: i + 1,
+              entry: entries[i],
+              isLast: i == entries.length - 1,
+            ),
           ),
       ],
     );
@@ -46,7 +48,7 @@ class _Step extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Column(
             children: [
@@ -64,10 +66,9 @@ class _Step extends StatelessWidget {
                 ),
               ),
               if (!isLast)
-                Container(
-                  width: 1,
-                  height: 42,
-                  color: AppColors.lineWarm,
+                // As long as the entry beside it, however much it says.
+                const Expanded(
+                  child: SizedBox(width: 1, child: ColoredBox(color: AppColors.lineWarm)),
                 ),
             ],
           ),
@@ -80,16 +81,12 @@ class _Step extends StatelessWidget {
                 children: [
                   Text(
                     entry.statusLabel,
-                    style: AppText.caption.copyWith(
-                      color: AppColors.plum,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: AppText.label.copyWith(color: AppColors.plum),
                   ),
                   if (entry.at case final at?)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
-                      child: Text(at.display, style: AppText.micro.copyWith(fontSize: 9)),
+                      child: Text(at.display, style: AppText.micro),
                     ),
                   if (entry.note case final String note)
                     Padding(

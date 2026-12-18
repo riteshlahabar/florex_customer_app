@@ -74,24 +74,20 @@ class _Details extends StatelessWidget {
   Widget build(BuildContext context) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 7,
+            runSpacing: AppDimens.gapXs,
             children: [
               Text(
                 address.label ?? 'Delivery address',
-                style: AppText.caption.copyWith(
-                  color: AppColors.plum,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: AppText.label.copyWith(color: AppColors.plum),
               ),
               if (address.isDefault)
-                const Padding(
-                  padding: EdgeInsets.only(left: 7),
-                  child: StatusPill(
-                    label: 'Default',
-                    foreground: AppColors.accent,
-                    background: Color(0xFFF8E7EF),
-                  ),
+                const StatusPill(
+                  label: 'Default',
+                  foreground: AppColors.accent,
+                  background: Color(0xFFF8E7EF),
                 ),
             ],
           ),
@@ -99,9 +95,7 @@ class _Details extends StatelessWidget {
           Text(
             [
               address.recipientName,
-              address.fullAddress,
-              if (address.landmark case final String landmark) landmark,
-              '${address.area}, Nashik, Maharashtra – ${address.pincode}',
+              ...address.lines,
             ].join('\n'),
             style: AppText.micro.copyWith(color: const Color(0xFF7E737B)),
           ),

@@ -7,18 +7,24 @@ import '../../../core/types/money.dart';
 /// answer, not an error.
 @immutable
 class Serviceability {
-  const Serviceability({required this.pincode, required this.isServiceable, required this.deliveryCharge, this.areaName});
+  const Serviceability({required this.pincode, required this.isServiceable, required this.deliveryCharge, this.areaName, this.district, this.state});
 
   factory Serviceability.fromJson(Map<String, dynamic> json) => Serviceability(
         pincode: json.str('pincode'),
         isServiceable: json.flag('is_serviceable'),
         areaName: json.strOrNull('area_name'),
+        district: json.strOrNull('district'),
+        state: json.strOrNull('state'),
         deliveryCharge: Money.fromJson(json.obj('delivery_charge')),
       );
 
   final String pincode;
   final bool isServiceable;
   final String? areaName;
+
+  /// Where the PIN is, to fill in an address form. Null when unknown.
+  final String? district;
+  final String? state;
   final Money deliveryCharge;
 }
 

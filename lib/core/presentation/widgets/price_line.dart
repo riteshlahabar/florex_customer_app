@@ -15,7 +15,6 @@ class PriceLine extends StatelessWidget {
     this.compareAt,
     this.discountLabel,
     this.priceStyle,
-    this.alignment = MainAxisAlignment.start,
     super.key,
   });
 
@@ -23,23 +22,18 @@ class PriceLine extends StatelessWidget {
   final Money? compareAt;
   final String? discountLabel;
   final TextStyle? priceStyle;
-  final MainAxisAlignment alignment;
 
   /// True when the compare-at price is worth showing (higher than the price).
   bool get _showsCompareAt => compareAt != null && compareAt!.paise > price.paise;
 
   @override
-  Widget build(BuildContext context) => Row(
-        mainAxisAlignment: alignment,
-        crossAxisAlignment: CrossAxisAlignment.center,
+  Widget build(BuildContext context) => Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: AppDimens.gapSm,
         children: [
           Text(price.display, style: priceStyle ?? AppText.price),
-          if (_showsCompareAt) ...[
-            const SizedBox(width: 6),
-            Text(compareAt!.display, style: AppText.priceStruck),
-          ],
-          if (discountLabel case final String label) ...[
-            const SizedBox(width: AppDimens.gapSm),
+          if (_showsCompareAt) Text(compareAt!.display, style: AppText.priceStruck),
+          if (discountLabel case final String label)
             Text(
               label,
               style: AppText.micro.copyWith(
@@ -47,7 +41,6 @@ class PriceLine extends StatelessWidget {
                 fontWeight: FontWeight.w700,
               ),
             ),
-          ],
         ],
       );
 }
@@ -80,7 +73,7 @@ class TotalRow extends StatelessWidget {
         ? AppText.caption.copyWith(color: AppColors.plum, fontWeight: FontWeight.w700)
         : AppText.caption;
     final valueStyle = isEmphasised
-        ? AppText.price.copyWith(fontSize: 15)
+        ? AppText.price
         : AppText.caption.copyWith(
             color: isCredit ? AppColors.green : AppColors.ink,
             fontWeight: FontWeight.w700,
@@ -97,7 +90,7 @@ class TotalRow extends StatelessWidget {
               children: [
                 Text(label, style: labelStyle),
                 if (note case final String line)
-                  Text(line, style: AppText.micro.copyWith(fontSize: 8)),
+                  Text(line, style: AppText.micro),
               ],
             ),
           ),

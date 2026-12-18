@@ -5,86 +5,117 @@ import '../../../../core/presentation/widgets/notice_strip.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../domain/payment_gateway.dart';
-import '../order_providers.dart';
+import '../../domain/payment_method.dart';
+import '../checkout_view_model.dart';
 import 'checkout_card.dart';
 
-/// "03 · Payment method".
+/// "03 · Payment method": the methods the server offers right now.
 ///
-/// FLOREX is prepaid-only and the actual instrument - UPI, card or net
-/// banking - is chosen inside the payment gateway's own window, so this is
-/// one row rather than radio buttons the API has no field for. When no
-/// gateway is bound yet it says so here, before the customer tries to pay.
+/// They arrive with the quote, so until it lands this says so rather than
+/// guessing. With nothing to choose from, it says that the order cannot be
+/// placed; the order button stays off for the same reason.
 class CheckoutPaymentSection extends ConsumerWidget {
   const CheckoutPaymentSection({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final isLive = ref.watch(paymentGatewayProvider) is! UnavailablePaymentGateway;
+    final checkout = ref.watch(checkoutViewModelProvider);
+    final methods = checkout.paymentMethods;
+    final selected = checkout.paymentMethod;
 
     return CheckoutCard(
       title: '03 · Payment method',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (!isLive)
+          if (methods == null)
+            Text('Payment options appear once your order is priced.', style: AppText.caption)
+          else if (methods.isEmpty)
             const NoticeStrip(
-              message: 'Online payment is not switched on yet. You can place this '
-                  'order, and it will wait as unpaid until payment is live.',
-              tone: NoticeTone.warning,
-            ),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFF8FB),
-              border: Border.all(color: AppColors.accent),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFF0F6),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(Icons.bolt_outlined, size: 17, color: AppColors.accent),
+              message: 'No payment method is available at the moment, so this order '
+                  'cannot be placed. Please try again later or contact FLOREX.',
+            )
+          else ...[
+            for (final method in methods)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppDimens.gapMd),
+                child: _MethodTile(
+                  method: method,
+                  isSelected: method == selected,
+                  onTap: () => ref.read(checkoutViewModelProvider.notifier).choosePaymentMethod(method),
                 ),
-                const SizedBox(width: 11),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Online prepaid payment',
-                        style: AppText.caption.copyWith(
-                          color: AppColors.ink,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'UPI, credit or debit card, or net banking — choose in the '
-                        'payment window.',
-                        style: AppText.micro.copyWith(fontSize: 9),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+              ),
+            Text(
+              selected == null
+                  ? 'Choose how you want to pay.'
+                  : selected.isCod
+                      ? 'FLOREX confirms every cash on delivery order before preparing it.'
+                      : 'FLOREX confirms your order once the payment is verified on the server.',
+              style: AppText.micro,
             ),
-          ),
-          const SizedBox(height: AppDimens.gapMd),
-          Text(
-            'Prepaid orders only. Cash on delivery is not available. FLOREX confirms '
-            'your order once the payment is verified on the server.',
-            style: AppText.micro,
-          ),
+          ],
         ],
       ),
     );
   }
+}
+
+class _MethodTile extends StatelessWidget {
+  const _MethodTile({required this.method, required this.isSelected, required this.onTap});
+
+  final PaymentMethod method;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        inMutuallyExclusiveGroup: true,
+        checked: isSelected,
+        button: true,
+        child: Material(
+          color: isSelected ? AppColors.blushTint : AppColors.card,
+          shape: RoundedRectangleBorder(
+            side: BorderSide(color: isSelected ? AppColors.accent : AppColors.line),
+            borderRadius: BorderRadius.circular(AppDimens.radiusLg),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(AppDimens.gapMd),
+              child: Row(
+                children: [
+                  Icon(
+                    isSelected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                    size: 18,
+                    color: isSelected ? AppColors.accent : AppColors.muted,
+                  ),
+                  const SizedBox(width: AppDimens.gapMd),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(method.label, style: AppText.label.copyWith(color: AppColors.ink)),
+                        const SizedBox(height: AppDimens.gapXs),
+                        Text(
+                          method.isCod
+                              ? 'Pay in cash when your flowers are delivered.'
+                              : 'UPI, credit or debit card, or net banking — choose in the payment window.',
+                          style: AppText.micro,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppDimens.gapSm),
+                  Icon(
+                    method.isCod ? Icons.payments_outlined : Icons.credit_card_outlined,
+                    size: 18,
+                    color: AppColors.berry,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
 }

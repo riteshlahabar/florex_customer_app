@@ -41,7 +41,10 @@ class CheckoutDraft {
       recipientPhone: address.recipientPhone,
       area: address.area,
       fullAddress: address.fullAddress,
+      city: address.city,
       landmark: address.landmark,
+      district: address.district,
+      state: address.state,
       specialInstructions: instructions,
       couponCode: couponCode,
     );

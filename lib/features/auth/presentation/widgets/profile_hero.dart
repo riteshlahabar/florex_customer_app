@@ -40,7 +40,7 @@ class ProfileHero extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       user.displayName,
-                      style: AppText.h4.copyWith(fontSize: 19),
+                      style: AppText.h4,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -48,7 +48,7 @@ class ProfileHero extends StatelessWidget {
                     Text(
                       _contact.isEmpty ? 'Add your details' : _contact,
                       style: AppText.micro,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
@@ -109,6 +109,6 @@ class _Avatar extends StatelessWidget {
     height: 48,
     alignment: Alignment.center,
     decoration: const BoxDecoration(color: AppColors.blush, shape: BoxShape.circle),
-    child: Text(_initial, style: AppText.h4.copyWith(fontSize: 20, color: AppColors.plum)),
+    child: Text(_initial, style: AppText.h4),
   );
 }

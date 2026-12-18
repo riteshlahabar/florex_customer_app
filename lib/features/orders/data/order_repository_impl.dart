@@ -5,6 +5,7 @@ import '../domain/checkout_details.dart';
 import '../domain/order.dart';
 import '../domain/order_parts.dart';
 import '../domain/order_repository.dart';
+import '../domain/payment_method.dart';
 
 class OrderRepositoryImpl implements CheckoutRepository, OrderHistoryRepository {
   OrderRepositoryImpl(this._api);
@@ -18,8 +19,18 @@ class OrderRepositoryImpl implements CheckoutRepository, OrderHistoryRepository 
       OrderQuote.fromJson((await _api.post('/orders/quote', body: details.quoteJson())).object);
 
   @override
-  Future<Order> place(CheckoutDetails details, {required int expectedTotalPaise}) async =>
-      Order.fromJson((await _api.post('/orders', body: details.placeJson(expectedTotalPaise))).object);
+  Future<Order> place(
+    CheckoutDetails details, {
+    required int expectedTotalPaise,
+    required PaymentMethod paymentMethod,
+  }) async =>
+      Order.fromJson(
+        (await _api.post('/orders', body: {
+          ...details.placeJson(expectedTotalPaise),
+          'payment_method': paymentMethod.value,
+        }))
+            .object,
+      );
 
   @override
   Future<Paged<OrderSummary>> list({int page = 1}) async {

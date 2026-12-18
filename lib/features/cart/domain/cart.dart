@@ -18,6 +18,7 @@ class CartLine {
     this.productSlug,
     this.image,
     this.currentUnitPrice,
+    this.isInStock = true,
   });
 
   factory CartLine.fromJson(Map<String, dynamic> json) {
@@ -37,6 +38,8 @@ class CartLine {
       priceChanged: json.flag('price_changed'),
       lineTotal: Money.fromJson(json.obj('line_total')),
       isAvailable: json.flag('is_available'),
+      // Missing means in stock: an older API does not send it.
+      isInStock: json.flagOr('is_in_stock', fallback: true),
     );
   }
 
@@ -52,6 +55,7 @@ class CartLine {
   final bool priceChanged;
   final Money lineTotal;
   final bool isAvailable;
+  final bool isInStock;
 }
 
 /// A preview, not a bill: the server recalculates at placement.
@@ -105,4 +109,10 @@ class Cart {
   final bool hasUnavailableItems;
 
   bool get isEmpty => lines.isEmpty;
+
+  /// A line whose variant sold out after it was added.
+  bool get hasOutOfStockItems => lines.any((line) => !line.isInStock);
+
+  /// Checkout waits until every line can be delivered and is in stock.
+  bool get canCheckout => !hasUnavailableItems && !hasOutOfStockItems;
 }

@@ -3,10 +3,14 @@ import 'package:flutter/material.dart';
 /// One field's handles, kept so the form can reach it after a failed submit.
 @immutable
 class RegisteredField {
-  const RegisteredField({required this.state, required this.focusNode});
+  const RegisteredField({required this.state, required this.focusNode, this.anchor});
 
   final GlobalKey<FormFieldState<Object?>> state;
   final FocusNode focusNode;
+
+  /// The whole field, label included: what is scrolled into view. Falls back
+  /// to [state] when absent.
+  final GlobalKey? anchor;
 }
 
 /// Fields register themselves here in build order, so "the first invalid
@@ -72,15 +76,20 @@ class FlorexFormState extends State<FlorexForm> {
     if (isValid) return true;
 
     final field = _registry.firstInvalid;
-    final context = field?.state.currentContext;
+    final context = (field?.anchor ?? field?.state)?.currentContext;
     if (context != null) {
+      // The label's top edge sits a little below the top of the viewport, so
+      // the label stays visible when the keyboard opens and shrinks the
+      // viewport from the bottom. Focus waits for the scroll, or the focused
+      // field's own scroll-into-view would fight it and push the label off.
       Scrollable.ensureVisible(
         context,
-        alignment: 0.12,
+        alignment: 0.05,
         duration: const Duration(milliseconds: 280),
         curve: Curves.easeOut,
-      );
-      field!.focusNode.requestFocus();
+      ).then((_) {
+        if (field!.focusNode.context != null) field.focusNode.requestFocus();
+      });
     }
     return false;
   }

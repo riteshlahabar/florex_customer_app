@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/presentation/widgets/equal_height_grid.dart';
 import '../../../../core/presentation/widgets/section_heading.dart';
 import '../../../../core/theme/app_dimens.dart';
 import '../../../app/presentation/router/app_routes.dart';
@@ -31,17 +32,9 @@ class HomeProductSection extends StatelessWidget {
             onTrailingTap: () => context.goTo(Routes.shop),
           ),
         ),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: EdgeInsets.zero,
+        EqualHeightGrid(
+          spacing: AppDimens.gapMd,
           itemCount: products.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            mainAxisSpacing: AppDimens.gapMd,
-            crossAxisSpacing: AppDimens.gapMd,
-            mainAxisExtent: 300,
-          ),
           itemBuilder: (_, i) => ProductMiniCard(product: products[i]),
         ),
       ],

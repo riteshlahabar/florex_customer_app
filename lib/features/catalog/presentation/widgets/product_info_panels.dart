@@ -133,7 +133,7 @@ class ProductReviews extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Product Reviews', style: AppText.h3.copyWith(fontSize: 20)),
+            Text('Product Reviews', style: AppText.h3),
             const SizedBox(height: 7),
             if (approvedCount == 0)
               Text(
@@ -176,7 +176,7 @@ class _ReviewRow extends StatelessWidget {
                 if (review.isVerified) 'Verified customer',
                 if (review.postedOn case final date?) date.display,
               ].join(' · '),
-              style: AppText.micro.copyWith(fontSize: 9),
+              style: AppText.micro,
             ),
           ],
         ),

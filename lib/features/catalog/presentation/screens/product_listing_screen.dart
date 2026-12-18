@@ -119,12 +119,7 @@ class _ProductListingScreenState extends ConsumerState<ProductListingScreen> {
                     state: list,
                     onRetry: () => ref.invalidate(productListViewModelProvider(query)),
                     onLoadMore: notifier.loadMore,
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: AppDimens.gapMd,
-                      mainAxisSpacing: AppDimens.gapMd,
-                      mainAxisExtent: 372,
-                    ),
+                    gridSpacing: AppDimens.gapMd,
                     header: (context, page) => Padding(
                       padding: const EdgeInsets.only(bottom: 13),
                       child: Text(

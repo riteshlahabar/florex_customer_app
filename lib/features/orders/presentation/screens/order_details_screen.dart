@@ -10,7 +10,6 @@ import '../../../../core/presentation/widgets/notice_strip.dart';
 import '../../../../core/presentation/widgets/panels.dart';
 import '../../../../core/presentation/widgets/price_line.dart';
 import '../../../../core/presentation/widgets/section_heading.dart';
-import '../../../../core/presentation/widgets/toast.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -18,74 +17,30 @@ import '../../../app/presentation/router/app_routes.dart';
 import '../../../app/presentation/router/navigation.dart';
 import '../../domain/order.dart';
 import '../order_view_models.dart';
+import '../widgets/order_cancellation.dart';
 import '../widgets/order_timeline.dart';
 
 /// One order: its timeline, its facts, its lines, and cancelling it.
 ///
 /// Status wording is always the server's `status_label`, so an order that is
 /// only awaiting confirmation never reads as confirmed.
-class OrderDetailsScreen extends ConsumerStatefulWidget {
+class OrderDetailsScreen extends ConsumerWidget {
   const OrderDetailsScreen({required this.orderNumber, super.key});
 
   final String orderNumber;
 
   @override
-  ConsumerState<OrderDetailsScreen> createState() => _OrderDetailsScreenState();
-}
-
-class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
-  bool _isCancelling = false;
-
-  Future<void> _cancel() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Cancel this order?'),
-        content: const Text(
-          'The order will be cancelled and any payment refunded by FLOREX '
-          'according to their refund policy.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep order'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(
-              'Cancel order',
-              style: AppText.link.copyWith(color: AppColors.danger),
-            ),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-
-    setState(() => _isCancelling = true);
-    final failure =
-        await ref.read(orderDetailViewModelProvider(widget.orderNumber).notifier).cancel();
-    if (!mounted) return;
-    setState(() => _isCancelling = false);
-    reportMutation(context, failure, successMessage: 'Order cancelled');
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final tracking = ref.watch(orderDetailViewModelProvider(widget.orderNumber));
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tracking = ref.watch(orderDetailViewModelProvider(orderNumber));
 
     return Scaffold(
       appBar: const FlorexTitleBar(title: 'Order Details'),
       body: RefreshIndicator(
-        onRefresh: () async => ref.invalidate(orderDetailViewModelProvider(widget.orderNumber)),
+        onRefresh: () async => ref.invalidate(orderDetailViewModelProvider(orderNumber)),
         child: AsyncView<OrderTracking>(
           value: tracking,
-          onRetry: () => ref.invalidate(orderDetailViewModelProvider(widget.orderNumber)),
-          builder: (context, data) => _Body(
-            tracking: data,
-            isCancelling: _isCancelling,
-            onCancel: _cancel,
-          ),
+          onRetry: () => ref.invalidate(orderDetailViewModelProvider(orderNumber)),
+          builder: (context, data) => _Body(tracking: data),
         ),
       ),
     );
@@ -93,11 +48,9 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
 }
 
 class _Body extends StatelessWidget {
-  const _Body({required this.tracking, required this.isCancelling, required this.onCancel});
+  const _Body({required this.tracking});
 
   final OrderTracking tracking;
-  final bool isCancelling;
-  final VoidCallback onCancel;
 
   Order get _order => tracking.order;
 
@@ -127,9 +80,11 @@ class _Body extends StatelessWidget {
                   value: _order.deliveryDate?.display ?? 'To be scheduled',
                   note: _order.slotLabel,
                 ),
+                if (_order.payment.methodLabel case final String method)
+                  TotalRow(label: 'Payment', value: method),
                 TotalRow(
                   label: 'Payment status',
-                  value: _order.paymentStatus.isEmpty ? '—' : _order.paymentStatus,
+                  value: _order.payment.statusLabel,
                 ),
                 TotalRow(label: 'Delivery type', value: 'Advance pre-booking'),
                 if (_order.couponCode case final String code)
@@ -179,17 +134,12 @@ class _Body extends StatelessWidget {
             color: AppColors.blushTint,
             padding: const EdgeInsets.all(15),
             child: Text(
-              '${_order.recipientName}\n${_order.fullAddress}\nNashik – ${_order.pincode}',
+              [_order.recipientName, ..._order.addressLines].join('\n'),
               style: AppText.caption,
             ),
           ),
           const SizedBox(height: AppDimens.gapXl),
-          if (_order.isCancellable)
-            SecondaryButton(
-              label: 'Cancel this order',
-              isBusy: isCancelling,
-              onPressed: onCancel,
-            ),
+          OrderCancellation(order: _order),
           const SizedBox(height: AppDimens.gapSm),
           PrimaryButton(
             label: 'Back to my orders',
@@ -218,20 +168,25 @@ class _Hero extends StatelessWidget {
           children: [
             Text('ORDER DETAILS', style: AppText.kickerSmall.copyWith(color: AppColors.accent)),
             const SizedBox(height: AppDimens.gapSm),
-            Text(order.orderNumber, style: AppText.h2.copyWith(fontSize: 24)),
+            Text(order.orderNumber, style: AppText.h2),
             const SizedBox(height: 6),
             Text(
               'Your order timeline and scheduled delivery information.',
               style: AppText.caption,
             ),
             const SizedBox(height: AppDimens.gapMd),
-            Row(
-              children: [
-                Expanded(
-                  child: Text('Current order status', style: AppText.micro),
-                ),
-                StatusPill.forOrderStatus(order.status, label: order.statusLabel),
-              ],
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppDimens.gapSm,
+                runSpacing: AppDimens.gapXs,
+                children: [
+                  Text('Current order status', style: AppText.micro),
+                  StatusPill.forOrderStatus(order.status, label: order.statusLabel),
+                ],
+              ),
             ),
           ],
         ),

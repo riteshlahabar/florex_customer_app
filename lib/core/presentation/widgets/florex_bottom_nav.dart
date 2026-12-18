@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_dimens.dart';
 import '../../theme/app_text_styles.dart';
+import 'badges.dart';
 
 /// One destination in the bottom bar.
 @immutable
@@ -96,26 +97,9 @@ class _NavItem extends StatelessWidget {
                   Icon(destination.icon, size: 19, color: color),
                   if (count > 0)
                     Positioned(
-                      right: -7,
-                      top: -4,
-                      child: Container(
-                        constraints: const BoxConstraints(minWidth: 14),
-                        height: 14,
-                        padding: const EdgeInsets.symmetric(horizontal: 3),
-                        alignment: Alignment.center,
-                        decoration: const BoxDecoration(
-                          color: AppColors.accent,
-                          borderRadius: BorderRadius.all(Radius.circular(7)),
-                        ),
-                        child: Text(
-                          count > 9 ? '9+' : '$count',
-                          style: AppText.nano.copyWith(
-                            color: AppColors.card,
-                            fontSize: 7,
-                            letterSpacing: 0,
-                          ),
-                        ),
-                      ),
+                      right: -12,
+                      top: -6,
+                      child: CountBadge(count, max: 9),
                     ),
                 ],
               ),

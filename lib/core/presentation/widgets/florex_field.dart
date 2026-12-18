@@ -13,7 +13,8 @@ import 'florex_form.dart';
 /// [FlorexForm] so a failed submit can scroll to and focus it.
 ///
 /// [serverError] is the per-field message from a `ValidationFailure`; it wins
-/// over the local validator so the server always has the last word.
+/// over the local validator so the server always has the last word - until the
+/// customer edits the field, which clears it.
 class FlorexField extends StatefulWidget {
   const FlorexField({
     required this.label,
@@ -69,7 +70,25 @@ class FlorexField extends StatefulWidget {
 
 class _FlorexFieldState extends State<FlorexField> {
   final _fieldKey = GlobalKey<FormFieldState<String>>();
+  final _anchorKey = GlobalKey();
   final _focusNode = FocusNode();
+
+  /// The text the server judged: its message stands only while this is unchanged.
+  String? _textAtServerError;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.serverError != null) _textAtServerError = widget.controller.text;
+  }
+
+  @override
+  void didUpdateWidget(FlorexField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.serverError != oldWidget.serverError) {
+      _textAtServerError = widget.serverError == null ? null : widget.controller.text;
+    }
+  }
   FieldRegistry? _registry;
   RegisteredField? _registration;
 
@@ -79,7 +98,7 @@ class _FlorexFieldState extends State<FlorexField> {
     final registry = FlorexFormScope.maybeOf(context);
     if (registry == null || registry == _registry) return;
     _registry = registry;
-    _registration = RegisteredField(state: _fieldKey, focusNode: _focusNode);
+    _registration = RegisteredField(state: _fieldKey, focusNode: _focusNode, anchor: _anchorKey);
     registry.register(_registration!);
   }
 
@@ -95,15 +114,17 @@ class _FlorexFieldState extends State<FlorexField> {
 
   String? _validate(String? value) {
     final serverError = widget.serverError;
-    if (serverError != null) return serverError;
+    if (serverError != null && (value ?? '') == _textAtServerError) return serverError;
 
     final text = value?.trim() ?? '';
-    if (widget.isRequired && text.isEmpty) return 'Please enter your ${widget.label.toLowerCase()}.';
+    if (widget.isRequired && text.isEmpty) return requiredMessageFor(widget.label);
     return widget.validator?.call(text);
   }
 
   @override
   Widget build(BuildContext context) => Padding(
+        // The anchor covers the label too, so revealing the field shows it.
+        key: _anchorKey,
         padding: const EdgeInsets.only(bottom: 17),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -146,6 +167,14 @@ class _FlorexFieldState extends State<FlorexField> {
           ],
         ),
       );
+}
+
+/// "Please enter your name." for a field labelled "Name" or "Your name" -
+/// never "your your".
+@visibleForTesting
+String requiredMessageFor(String label) {
+  final noun = label.trim().toLowerCase().replaceFirst(RegExp(r'^your\s+'), '');
+  return 'Please enter your $noun.';
 }
 
 class _LabelRow extends StatelessWidget {

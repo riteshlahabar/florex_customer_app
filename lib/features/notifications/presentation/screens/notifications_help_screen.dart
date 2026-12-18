@@ -40,7 +40,7 @@ class _NotificationsHelpScreenState extends ConsumerState<NotificationsHelpScree
                 children: [
                   Text('HERE TO HELP', style: AppText.kickerSmall.copyWith(color: AppColors.accent)),
                   const SizedBox(height: AppDimens.gapSm),
-                  Text('Stay informed.\nWe’re here for you.', style: AppText.h2.copyWith(fontSize: 25)),
+                  Text('Stay informed.\nWe’re here for you.', style: AppText.h2),
                   const SizedBox(height: AppDimens.gapSm),
                   Text(
                     'Find your updates and answers to common questions about '
@@ -90,12 +90,15 @@ class _Tabs extends StatelessWidget {
                       color: i == current ? AppColors.plum : Colors.transparent,
                       borderRadius: BorderRadius.circular(AppDimens.radiusSm),
                     ),
-                    child: Text(
-                      _labels[i],
-                      style: AppText.micro.copyWith(
-                        color: i == current ? AppColors.card : const Color(0xFF8B7782),
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.63,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        _labels[i],
+                        style: AppText.micro.copyWith(
+                          color: i == current ? AppColors.card : const Color(0xFF8B7782),
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.4,
+                        ),
                       ),
                     ),
                   ),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/presentation/widgets/async_view.dart';
+import '../../../../core/presentation/widgets/equal_height_grid.dart';
 import '../../../../core/presentation/widgets/florex_app_bar.dart';
 import '../../../../core/presentation/widgets/panels.dart';
 import '../../../../core/presentation/widgets/remote_image.dart';
@@ -76,17 +77,9 @@ class OffersScreen extends ConsumerWidget {
                     title: 'No collections yet',
                     message: 'FLOREX has not published any collections yet.',
                   )
-                : GridView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    padding: EdgeInsets.zero,
+                : EqualHeightGrid(
+                    spacing: 10,
                     itemCount: list.length,
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 10,
-                      mainAxisSpacing: 10,
-                      mainAxisExtent: 215,
-                    ),
                     itemBuilder: (_, i) => _CollectionCard(category: list[i]),
                   ),
           ),
@@ -110,7 +103,7 @@ class OffersScreen extends ConsumerWidget {
                     message: 'FLOREX has not featured any flowers yet.',
                   )
                 : SizedBox(
-                    height: 300,
+                    height: ProductMiniCard.heightFor(context, width: 170),
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       padding: EdgeInsets.zero,
@@ -229,22 +222,22 @@ class _CollectionCard extends StatelessWidget {
                           'FEATURED COLLECTION',
                           style: AppText.nano.copyWith(
                             color: AppColors.accent,
-                            fontSize: 7,
-                            letterSpacing: 0.85,
+                            letterSpacing: 0,
                           ),
                         ),
                         const SizedBox(height: 6),
                         Expanded(
                           child: Text(
                             category.name,
-                            style: AppText.h4.copyWith(fontSize: 16),
+                            style: AppText.h5,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
+                        const SizedBox(height: AppDimens.gapSm),
                         Text(
                           'EXPLORE COLLECTION →',
-                          style: AppText.nano.copyWith(color: AppColors.plum, letterSpacing: 0.4),
+                          style: AppText.nano.copyWith(color: AppColors.plum, letterSpacing: 0),
                         ),
                       ],
                     ),
@@ -262,7 +255,7 @@ class _Banner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        height: 155,
+        constraints: const BoxConstraints(minHeight: 155),
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: const Color(0xFF6A1645),
@@ -279,7 +272,7 @@ class _Banner extends StatelessWidget {
             const SizedBox(height: 7),
             Text(
               'Make moments bloom.',
-              style: AppText.h2.copyWith(fontSize: 23, color: AppColors.card),
+              style: AppText.h2.copyWith(color: AppColors.card),
             ),
             const SizedBox(height: 7),
             SizedBox(

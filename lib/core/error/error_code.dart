@@ -29,5 +29,8 @@ abstract final class ErrorCode {
   static const priceChanged = 'PRICE_CHANGED';
   static const illegalStatusTransition = 'ILLEGAL_STATUS_TRANSITION';
   static const orderNotCancellable = 'ORDER_NOT_CANCELLABLE';
+
+  /// Not sent by the API: the method chosen earlier is missing from a new quote.
+  static const paymentMethodGone = 'PAYMENT_METHOD_GONE';
   static const paymentVerificationFailed = 'PAYMENT_VERIFICATION_FAILED';
 }

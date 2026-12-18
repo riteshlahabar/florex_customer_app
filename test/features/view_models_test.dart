@@ -19,6 +19,7 @@ import 'package:customer_florex_app/features/orders/domain/checkout_details.dart
 import 'package:customer_florex_app/features/orders/domain/order.dart';
 import 'package:customer_florex_app/features/orders/domain/order_parts.dart';
 import 'package:customer_florex_app/features/orders/domain/order_repository.dart';
+import 'package:customer_florex_app/features/orders/domain/payment_method.dart';
 import 'package:customer_florex_app/features/orders/presentation/checkout_view_model.dart';
 import 'package:customer_florex_app/features/orders/presentation/order_providers.dart';
 import 'package:customer_florex_app/features/orders/presentation/order_view_models.dart';
@@ -38,6 +39,8 @@ class MockAuth extends Mock implements AuthRepository {}
 
 class MockProfile extends Mock implements ProfileRepository {}
 
+const cod = PaymentMethod(value: 'cod', label: 'Cash on delivery');
+
 const details = CheckoutDetails(
   pincode: '411001',
   deliveryDate: '06-12-2026',
@@ -51,6 +54,7 @@ const details = CheckoutDetails(
 void main() {
   setUpAll(() {
     registerFallbackValue(details);
+    registerFallbackValue(cod);
     registerFallbackValue(SignInMode.login);
   });
 
@@ -74,7 +78,13 @@ void main() {
     when(
       () => checkout.quote(any()),
     ).thenAnswer((_) async => OrderQuote.fromJson(quoteJson(++quotes == 1 ? 49900 : 59900)));
-    when(() => checkout.place(any(), expectedTotalPaise: any(named: 'expectedTotalPaise'))).thenThrow(
+    when(
+      () => checkout.place(
+        any(),
+        expectedTotalPaise: any(named: 'expectedTotalPaise'),
+        paymentMethod: any(named: 'paymentMethod'),
+      ),
+    ).thenThrow(
       const PriceChangedFailure(
         'Prices changed.',
         expected: Money(paise: 49900, display: '₹499'),
@@ -92,7 +102,7 @@ void main() {
     expect(state.step, CheckoutStep.quoted);
     expect(state.quote!.expectedTotalPaise, 59900);
     expect(state.failure, isA<PriceChangedFailure>());
-    verify(() => checkout.place(any(), expectedTotalPaise: 49900)).called(1);
+    verify(() => checkout.place(any(), expectedTotalPaise: 49900, paymentMethod: cod)).called(1);
   });
 
   group('session', () {

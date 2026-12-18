@@ -31,11 +31,7 @@ class CustomerInformationSection extends StatelessWidget {
             _Line(icon: Icons.phone_outlined, text: address.recipientPhone),
             _Line(
               icon: Icons.location_on_outlined,
-              text: [
-                address.fullAddress,
-                if (address.landmark case final String landmark) landmark,
-                '${address.area}, Nashik, Maharashtra – ${address.pincode}',
-              ].join('\n'),
+              text: address.lines.join('\n'),
             ),
           ],
         ),
@@ -133,11 +129,7 @@ class _Line extends StatelessWidget {
               child: Text(
                 text,
                 style: isStrong
-                    ? AppText.caption.copyWith(
-                        color: AppColors.plum,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      )
+                    ? AppText.label.copyWith(color: AppColors.plum)
                     : AppText.caption,
               ),
             ),

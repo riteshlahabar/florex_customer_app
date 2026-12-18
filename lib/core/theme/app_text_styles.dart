@@ -8,11 +8,16 @@ abstract final class AppFonts {
   static const display = 'PlayfairDisplay';
 
   /// Everything else. DM Sans ships at 400/500/700; a requested 600 resolves
-  /// to 700, which is what the mockups' 8-9px labels look like anyway.
+  /// to 700, which is what the mockups' small labels look like anyway.
   static const text = 'DMSans';
 }
 
-/// The FLOREX type scale, taken straight from the mockups' CSS.
+/// The FLOREX type scale.
+///
+/// The families, weights and roles are the mockups'; the sizes are larger. The
+/// mockups set body copy at 12px and labels at 8-10px, which the owner found far
+/// too small to read on a phone, so nothing here is below 11px. Do not shrink a
+/// style with `copyWith(fontSize:)` to make it fit: change the layout.
 ///
 /// The names describe the role, not the size, so a screen never hard-codes a
 /// `TextStyle`. Colour is part of the style where the design always pairs the
@@ -45,28 +50,28 @@ abstract final class AppText {
     color: AppColors.plum,
   );
 
-  /// 21px Playfair: a sub-section, a card group, a dialog title.
+  /// 23px Playfair: a sub-section, a card group, a dialog title.
   static const h3 = TextStyle(
     fontFamily: AppFonts.display,
-    fontSize: 21,
+    fontSize: 23,
     height: 1.2,
     fontWeight: FontWeight.w500,
     color: AppColors.plum,
   );
 
-  /// 17px Playfair: a category tile caption or a panel heading.
+  /// 20px Playfair: a panel heading or a bar title.
   static const h4 = TextStyle(
     fontFamily: AppFonts.display,
-    fontSize: 17,
+    fontSize: 20,
     height: 1.25,
     fontWeight: FontWeight.w500,
     color: AppColors.plum,
   );
 
-  /// 14px Playfair: a product card's name on the listing grid.
+  /// 17px Playfair: a product or category name on a card.
   static const h5 = TextStyle(
     fontFamily: AppFonts.display,
-    fontSize: 14,
+    fontSize: 17,
     height: 1.3,
     fontWeight: FontWeight.w500,
     color: AppColors.plum,
@@ -75,9 +80,9 @@ abstract final class AppText {
   /// The wide-tracked uppercase line above a heading.
   static const kicker = TextStyle(
     fontFamily: AppFonts.text,
-    fontSize: 9,
+    fontSize: 12,
     height: 1.4,
-    letterSpacing: 1.98, // 0.22em
+    letterSpacing: 1.2, // 0.1em
     fontWeight: FontWeight.w700,
     color: AppColors.accent,
   );
@@ -85,51 +90,51 @@ abstract final class AppText {
   /// A smaller kicker, used inside tinted panels and over photographs.
   static const kickerSmall = TextStyle(
     fontFamily: AppFonts.text,
-    fontSize: 8,
+    fontSize: 11,
     height: 1.4,
-    letterSpacing: 1.44, // 0.18em
+    letterSpacing: 1, // 0.09em
     fontWeight: FontWeight.w700,
     color: AppColors.berry,
   );
 
-  /// 12px: the default reading size.
+  /// 15px: the default reading size.
   static const body = TextStyle(
     fontFamily: AppFonts.text,
-    fontSize: 12,
+    fontSize: 15,
     height: 1.6,
     color: AppColors.ink,
   );
 
-  /// 11px: supporting paragraphs under a heading.
+  /// 14px: supporting paragraphs under a heading.
   static const bodySmall = TextStyle(
     fontFamily: AppFonts.text,
-    fontSize: 11,
+    fontSize: 14,
     height: 1.6,
     color: AppColors.muted,
   );
 
-  /// 10px: meta rows, list subtitles, helper text.
+  /// 13px: meta rows, list subtitles, helper text.
   static const caption = TextStyle(
     fontFamily: AppFonts.text,
-    fontSize: 10,
+    fontSize: 13,
     height: 1.5,
     color: AppColors.muted,
   );
 
-  /// 9px: counts, breadcrumbs, timestamps, fine print.
+  /// 12px: counts, breadcrumbs, timestamps, fine print.
   static const micro = TextStyle(
     fontFamily: AppFonts.text,
-    fontSize: 9,
+    fontSize: 12,
     height: 1.5,
     color: AppColors.muted,
   );
 
-  /// 8px: the smallest label the design uses, always tracked.
+  /// 11px: the smallest label the app uses, lightly tracked.
   static const nano = TextStyle(
     fontFamily: AppFonts.text,
-    fontSize: 8,
+    fontSize: 11,
     height: 1.4,
-    letterSpacing: 0.8,
+    letterSpacing: 0.4,
     fontWeight: FontWeight.w700,
     color: AppColors.muted,
   );
@@ -137,7 +142,7 @@ abstract final class AppText {
   /// A product name on a card: sans, not Playfair, on the modern home grid.
   static const productName = TextStyle(
     fontFamily: AppFonts.text,
-    fontSize: 10,
+    fontSize: 14,
     height: 1.4,
     fontWeight: FontWeight.w700,
     color: AppColors.inkSoft,
@@ -146,7 +151,7 @@ abstract final class AppText {
   /// A price. [priceLarge] is the product-detail figure.
   static const price = TextStyle(
     fontFamily: AppFonts.text,
-    fontSize: 13,
+    fontSize: 16,
     height: 1.2,
     fontWeight: FontWeight.w700,
     color: AppColors.plum,
@@ -163,18 +168,18 @@ abstract final class AppText {
   /// A struck-through compare-at price.
   static const priceStruck = TextStyle(
     fontFamily: AppFonts.text,
-    fontSize: 10,
+    fontSize: 13,
     height: 1.2,
     color: AppColors.muted,
     decoration: TextDecoration.lineThrough,
   );
 
-  /// Button text: 10px, uppercase, widely tracked.
+  /// Button text: 14px, uppercase, lightly tracked.
   static const button = TextStyle(
     fontFamily: AppFonts.text,
-    fontSize: 10,
+    fontSize: 14,
     height: 1.2,
-    letterSpacing: 1.5, // 0.15em
+    letterSpacing: 0.7, // 0.05em
     fontWeight: FontWeight.w700,
     color: AppColors.card,
   );
@@ -182,9 +187,9 @@ abstract final class AppText {
   /// Button text at the size the two-up card actions use.
   static const buttonSmall = TextStyle(
     fontFamily: AppFonts.text,
-    fontSize: 8,
+    fontSize: 12,
     height: 1.2,
-    letterSpacing: 0.6,
+    letterSpacing: 0.2,
     fontWeight: FontWeight.w700,
     color: AppColors.plum,
   );
@@ -192,7 +197,7 @@ abstract final class AppText {
   /// A form field's label.
   static const label = TextStyle(
     fontFamily: AppFonts.text,
-    fontSize: 10,
+    fontSize: 14,
     height: 1.4,
     fontWeight: FontWeight.w700,
     color: Color(0xFF5B4C55),
@@ -201,7 +206,7 @@ abstract final class AppText {
   /// Text typed into a field.
   static const input = TextStyle(
     fontFamily: AppFonts.text,
-    fontSize: 12,
+    fontSize: 16,
     height: 1.3,
     color: AppColors.ink,
   );
@@ -209,7 +214,7 @@ abstract final class AppText {
   /// A tappable inline link.
   static const link = TextStyle(
     fontFamily: AppFonts.text,
-    fontSize: 10,
+    fontSize: 14,
     height: 1.4,
     fontWeight: FontWeight.w700,
     color: AppColors.plum,
@@ -218,7 +223,7 @@ abstract final class AppText {
   /// A bottom-navigation label.
   static const navLabel = TextStyle(
     fontFamily: AppFonts.text,
-    fontSize: 9,
+    fontSize: 12,
     height: 1.2,
     fontWeight: FontWeight.w700,
   );

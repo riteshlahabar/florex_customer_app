@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/presentation/widgets/async_view.dart';
 import '../../../../core/presentation/widgets/checkout_hero.dart';
+import '../../../../core/presentation/widgets/equal_height_grid.dart';
 import '../../../../core/presentation/widgets/florex_app_bar.dart';
 import '../../../../core/presentation/widgets/florex_buttons.dart';
 import '../../../../core/presentation/widgets/panels.dart';
@@ -46,7 +47,7 @@ class DeliveryScheduleScreen extends ConsumerWidget {
             intro: 'Select an eligible future date and an available delivery '
                 'slot for your FLOREX order.',
           ),
-          const StepIndicator(steps: ['Cart', 'Address', 'Schedule'], currentIndex: 2),
+          const StepIndicator(steps: StepIndicator.checkoutSteps, currentIndex: 2),
           _Section(
             title: 'Select delivery date',
             subtitle: 'Advance booking only. Same-day or instant delivery is not available.',
@@ -94,7 +95,7 @@ class DeliveryScheduleScreen extends ConsumerWidget {
           Text(
             'Delivery is limited to configured Nashik PIN codes. Slot capacity, '
             'booking cut-offs and product lead times are set by FLOREX.',
-            style: AppText.micro.copyWith(fontSize: 8),
+            style: AppText.micro,
           ),
         ],
       ),
@@ -121,7 +122,7 @@ class _Section extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(title, style: AppText.h4.copyWith(fontSize: 18)),
+            Text(title, style: AppText.h4),
             const SizedBox(height: 7),
             Text(subtitle, style: AppText.micro),
             const SizedBox(height: 13),
@@ -154,17 +155,9 @@ class _SlotSection extends ConsumerWidget {
                 title: 'No slots left',
                 message: 'Every window on this date is full. Please choose another date.',
               )
-            : GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                padding: EdgeInsets.zero,
+            : EqualHeightGrid(
+                spacing: AppDimens.gapSm,
                 itemCount: list.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: AppDimens.gapSm,
-                  mainAxisSpacing: AppDimens.gapSm,
-                  mainAxisExtent: 62,
-                ),
                 itemBuilder: (_, i) => _SlotTile(
                   slot: list[i],
                   isSelected: list[i].id == selectedSlot?.id,
@@ -211,13 +204,13 @@ class _SlotTile extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                     decoration: slot.isAvailable ? null : TextDecoration.lineThrough,
                   ),
-                  maxLines: 1,
+                  maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 4),
                 Text(
                   slot.isAvailable ? '${slot.remaining} left' : 'Full',
-                  style: AppText.micro.copyWith(fontSize: 8),
+                  style: AppText.micro,
                 ),
               ],
             ),

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../theme/app_dimens.dart';
 import '../paged_notifier.dart';
 import 'async_view.dart';
+import 'equal_height_grid.dart';
 import 'florex_buttons.dart';
 import 'notice_strip.dart';
 
@@ -20,7 +21,7 @@ class PagedGrid<T> extends StatelessWidget {
     required this.onLoadMore,
     required this.itemBuilder,
     required this.emptyState,
-    this.gridDelegate,
+    this.gridSpacing,
     this.separator = AppDimens.gapMd,
     this.header,
     super.key,
@@ -32,8 +33,9 @@ class PagedGrid<T> extends StatelessWidget {
   final Widget Function(BuildContext context, T item) itemBuilder;
   final Widget emptyState;
 
-  /// Set for a grid; leave null for a one-per-row list.
-  final SliverGridDelegate? gridDelegate;
+  /// The gap between the cells of a two-column grid; leave null for a
+  /// one-per-row list.
+  final double? gridSpacing;
 
   final double separator;
 
@@ -59,12 +61,9 @@ class PagedGrid<T> extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (header case final builder?) builder(context, page),
-              if (gridDelegate case final delegate?)
-                GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding: EdgeInsets.zero,
-                  gridDelegate: delegate,
+              if (gridSpacing case final spacing?)
+                EqualHeightGrid(
+                  spacing: spacing,
                   itemCount: page.items.length,
                   itemBuilder: (context, i) => itemBuilder(context, page.items[i]),
                 )

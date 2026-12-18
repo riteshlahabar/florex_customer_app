@@ -91,6 +91,9 @@ and the token deleted. Every cart action returns the whole cart from the server.
 ## Checkout
 
 `CheckoutViewModel`: editing → quoting → quoted → placing → awaitingPayment → done.
+Cash on delivery goes straight from placing to done. The quote lists the payment
+methods; online is hidden while `PaymentGateway.isReady` is false, a single method is
+preselected, and with none the order button is off.
 The quoted `expected_total_paise` is sent when placing; a 409 PRICE_CHANGED
 triggers a re-quote, and the failure is kept so the customer confirms the new total.
 

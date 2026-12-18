@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_text_styles.dart';
 
-/// "1 Cart — 2 Address — 3 Payment": where the customer is in checkout.
+/// "1 Cart — 2 Address — 3 Schedule — 4 Payment": where the customer is in checkout.
 class StepIndicator extends StatelessWidget {
   const StepIndicator({required this.steps, required this.currentIndex, super.key});
 
   /// The checkout flow, in order.
-  static const checkoutSteps = ['Cart', 'Address', 'Payment'];
+  static const checkoutSteps = ['Cart', 'Address', 'Schedule', 'Payment'];
 
   final List<String> steps;
   final int currentIndex;
@@ -21,11 +21,13 @@ class StepIndicator extends StatelessWidget {
           children: [
             for (var i = 0; i < steps.length; i++) ...[
               if (i > 0)
-                Container(
-                  width: 25,
-                  height: 1,
-                  margin: const EdgeInsets.symmetric(horizontal: 8),
-                  color: const Color(0xFFE9DCE4),
+                Flexible(
+                  child: Container(
+                    width: 25,
+                    height: 1,
+                    margin: const EdgeInsets.symmetric(horizontal: 8),
+                    color: const Color(0xFFE9DCE4),
+                  ),
                 ),
               _Step(index: i, label: steps[i], isActive: i <= currentIndex),
             ],
@@ -45,8 +47,8 @@ class _Step extends StatelessWidget {
   Widget build(BuildContext context) => Row(
         children: [
           Container(
-            width: 19,
-            height: 19,
+            width: 22,
+            height: 22,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: isActive ? AppColors.plum : const Color(0xFFF1E8ED),
@@ -56,7 +58,6 @@ class _Step extends StatelessWidget {
               '${index + 1}',
               style: AppText.nano.copyWith(
                 color: isActive ? AppColors.card : const Color(0xFF8F7C87),
-                fontSize: 9,
                 letterSpacing: 0,
               ),
             ),

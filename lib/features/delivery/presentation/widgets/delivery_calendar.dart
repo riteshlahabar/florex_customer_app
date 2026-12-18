@@ -105,7 +105,7 @@ class _DeliveryCalendarState extends State<DeliveryCalendar> {
                 child: Text(
                   '${_monthNames[_month.month - 1]} ${_month.year}',
                   textAlign: TextAlign.center,
-                  style: AppText.h5.copyWith(fontSize: 14),
+                  style: AppText.h5,
                 ),
               ),
               _MonthButton(
@@ -125,7 +125,7 @@ class _DeliveryCalendarState extends State<DeliveryCalendar> {
                 child: Text(
                   day,
                   textAlign: TextAlign.center,
-                  style: AppText.nano.copyWith(fontSize: 7, letterSpacing: 0.5),
+                  style: AppText.nano.copyWith(letterSpacing: 0),
                 ),
               ),
           ],
@@ -224,7 +224,6 @@ class _DayCell extends StatelessWidget {
               '$day',
               style: AppText.caption.copyWith(
                 color: isSelected ? AppColors.card : const Color(0xFF655761),
-                fontSize: 12,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
               ),
             ),

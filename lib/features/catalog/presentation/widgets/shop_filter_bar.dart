@@ -23,7 +23,7 @@ class ShopFilterBar extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
-          height: 34,
+          height: AppDimens.textExtent(context, fixed: 21, text: 18),
           child: ListView(
             scrollDirection: Axis.horizontal,
             padding: EdgeInsets.zero,
@@ -92,37 +92,51 @@ class _Toolbar extends ConsumerWidget {
       decoration: const BoxDecoration(
         border: Border(top: AppDimens.hairline, bottom: AppDimens.hairline),
       ),
-      child: Row(
+      // A Wrap, so the sort control drops to its own line when the active
+      // filters and a long sort name do not fit side by side.
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        runSpacing: AppDimens.gapSm,
         children: [
-          _FilterButton(
-            label: activeCount == 0 ? 'Filters' : 'Filters · $activeCount',
-            icon: Icons.tune,
-            isActive: activeCount > 0,
-            onTap: () => showFilterSheet(context),
-          ),
-          if (notifier.hasFilters)
-            Padding(
-              padding: const EdgeInsets.only(left: 6),
-              child: _FilterButton(
-                label: 'Clear',
-                icon: Icons.close,
-                isActive: false,
-                onTap: notifier.clear,
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _FilterButton(
+                label: activeCount == 0 ? 'Filters' : 'Filters · $activeCount',
+                icon: Icons.tune,
+                isActive: activeCount > 0,
+                onTap: () => showFilterSheet(context),
               ),
-            ),
-          const Spacer(),
-          Text('Sort', style: AppText.micro),
-          const SizedBox(width: 5),
-          DropdownButton<ProductSort>(
-            value: filters.sort,
-            onChanged: (sort) => sort == null ? null : notifier.setSort(sort),
-            underline: const SizedBox.shrink(),
-            isDense: true,
-            borderRadius: BorderRadius.circular(AppDimens.radiusSm),
-            style: AppText.micro.copyWith(color: AppColors.plum, fontWeight: FontWeight.w700),
-            items: [
-              for (final entry in _sortLabels.entries)
-                DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+              if (notifier.hasFilters)
+                Padding(
+                  padding: const EdgeInsets.only(left: 6),
+                  child: _FilterButton(
+                    label: 'Clear',
+                    icon: Icons.close,
+                    isActive: false,
+                    onTap: notifier.clear,
+                  ),
+                ),
+            ],
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('Sort', style: AppText.micro),
+              const SizedBox(width: 5),
+              DropdownButton<ProductSort>(
+                value: filters.sort,
+                onChanged: (sort) => sort == null ? null : notifier.setSort(sort),
+                underline: const SizedBox.shrink(),
+                isDense: true,
+                borderRadius: BorderRadius.circular(AppDimens.radiusSm),
+                style: AppText.micro.copyWith(color: AppColors.plum, fontWeight: FontWeight.w700),
+                items: [
+                  for (final entry in _sortLabels.entries)
+                    DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+                ],
+              ),
             ],
           ),
         ],

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/json/json_reader.dart';
 import '../../../core/types/money.dart';
+import 'payment_method.dart';
 
 @immutable
 class OrderLine {
@@ -46,12 +47,18 @@ class OrderTotals {
 /// The server-priced preview checkout shows before placing.
 @immutable
 class OrderQuote {
-  const OrderQuote({required this.lines, required this.totals, required this.expectedTotalPaise});
+  const OrderQuote({
+    required this.lines,
+    required this.totals,
+    required this.expectedTotalPaise,
+    required this.paymentMethods,
+  });
 
   factory OrderQuote.fromJson(Map<String, dynamic> json) => OrderQuote(
         lines: json.list('items', OrderLine.fromJson),
         totals: OrderTotals.fromJson(json),
         expectedTotalPaise: json.integer('expected_total_paise'),
+        paymentMethods: json.list('payment_methods', PaymentMethod.fromJson),
       );
 
   final List<OrderLine> lines;
@@ -60,4 +67,7 @@ class OrderQuote {
   /// Sent back when placing, so a moved total becomes PRICE_CHANGED instead
   /// of a silent charge.
   final int expectedTotalPaise;
+
+  /// What the server accepts right now; empty means nothing can be ordered.
+  final List<PaymentMethod> paymentMethods;
 }

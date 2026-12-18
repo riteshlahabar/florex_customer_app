@@ -36,7 +36,7 @@ class CheckoutCard extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 13),
               child: Row(
                 children: [
-                  Expanded(child: Text(title, style: AppText.h4.copyWith(fontSize: 19))),
+                  Expanded(child: Text(title, style: AppText.h4)),
                   if (trailing case final Widget widget) widget,
                 ],
               ),

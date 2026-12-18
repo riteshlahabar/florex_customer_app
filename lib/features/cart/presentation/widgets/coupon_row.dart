@@ -98,25 +98,26 @@ class _CouponRowState extends ConsumerState<CouponRow> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            // The theme's own padding and text size, so the field is the same
-            // height as every other input (AppDimens.fieldHeight).
-            Expanded(
-              child: TextField(
-                controller: _controller,
-                textCapitalization: TextCapitalization.characters,
-                textInputAction: TextInputAction.done,
-                style: AppText.input,
-                cursorColor: AppColors.plum,
-                onSubmitted: (_) => _apply(),
-                decoration: const InputDecoration(hintText: 'Coupon code'),
+        // The theme's own padding and text size, so the field is the same
+        // height as every other input (AppDimens.fieldHeight), and the button
+        // stretches with it when larger text makes it taller.
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _controller,
+                  textCapitalization: TextCapitalization.characters,
+                  textInputAction: TextInputAction.done,
+                  style: AppText.input,
+                  cursorColor: AppColors.plum,
+                  onSubmitted: (_) => _apply(),
+                  decoration: const InputDecoration(hintText: 'Coupon code'),
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            SizedBox(
-              height: AppDimens.fieldHeight,
-              child: OutlinedButton(
+              const SizedBox(width: 8),
+              OutlinedButton(
                 onPressed: _isBusy ? null : _apply,
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size(0, AppDimens.fieldHeight),
@@ -130,8 +131,8 @@ class _CouponRowState extends ConsumerState<CouponRow> {
                       )
                     : const Text('APPLY'),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         if (_error case final String error)
           Padding(

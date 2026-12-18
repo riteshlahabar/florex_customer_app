@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/presentation/widgets/badges.dart';
+import '../../../../core/presentation/widgets/equal_height_grid.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -57,17 +59,9 @@ class AccountShortcuts extends StatelessWidget {
       ),
     ];
 
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      padding: EdgeInsets.zero,
+    return EqualHeightGrid(
+      spacing: 11,
       itemCount: tiles.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        crossAxisSpacing: 11,
-        mainAxisSpacing: 11,
-        mainAxisExtent: 118,
-      ),
       itemBuilder: (_, i) => tiles[i],
     );
   }
@@ -117,32 +111,19 @@ class _Shortcut extends StatelessWidget {
                 Positioned(
                   right: -4,
                   top: -4,
-                  child: Container(
-                    constraints: const BoxConstraints(minWidth: 16),
-                    height: 16,
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    alignment: Alignment.center,
-                    decoration: const BoxDecoration(
-                      color: AppColors.accent,
-                      borderRadius: BorderRadius.all(Radius.circular(8)),
-                    ),
-                    child: Text(
-                      badge > 99 ? '99+' : '$badge',
-                      style: AppText.nano.copyWith(color: AppColors.card, fontSize: 8, letterSpacing: 0),
-                    ),
-                  ),
+                  child: CountBadge(badge),
                 ),
             ],
           ),
-          const Spacer(),
+          const SizedBox(height: AppDimens.gapMd),
           Text(
             title,
-            style: AppText.caption.copyWith(color: AppColors.plum, fontSize: 12, fontWeight: FontWeight.w700),
-            maxLines: 1,
+            style: AppText.label.copyWith(color: AppColors.plum),
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 3),
-          Text(subtitle, style: AppText.micro.copyWith(fontSize: 9), maxLines: 2, overflow: TextOverflow.ellipsis),
+          Text(subtitle, style: AppText.micro, maxLines: 4, overflow: TextOverflow.ellipsis),
         ],
       ),
     ),

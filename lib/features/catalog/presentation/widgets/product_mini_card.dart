@@ -11,6 +11,7 @@ import '../../../app/presentation/router/navigation.dart';
 import '../../../wishlist/presentation/saved_products.dart';
 import '../../domain/product_card.dart';
 import 'product_card_actions.dart';
+import 'stock_labels.dart';
 
 /// The home-screen card: square photo, heart, name, category, price and a
 /// small "ADD +".
@@ -21,6 +22,11 @@ class ProductMiniCard extends ConsumerStatefulWidget {
   const ProductMiniCard({required this.product, super.key});
 
   final ProductCard product;
+
+  /// The height a horizontal list must give a card [width] wide: the square
+  /// photo, then a two-line name, the category and the price row.
+  static double heightFor(BuildContext context, {required double width}) =>
+      width + AppDimens.textExtent(context, fixed: 50, text: 74);
 
   @override
   ConsumerState<ProductMiniCard> createState() => _ProductMiniCardState();
@@ -66,11 +72,11 @@ class _ProductMiniCardState extends ConsumerState<ProductMiniCard> with ProductC
                   top: 8,
                   child: WishHeart(isSaved: isSaved, isBusy: _isSaving, onPressed: _save),
                 ),
-                if (!_product.isAvailable)
-                  const Positioned(
+                if (_product.notBuyableLabel case final String label)
+                  Positioned(
                     left: 0,
                     top: 8,
-                    child: TagBadge('Sold out', color: AppColors.muted),
+                    child: TagBadge(label, color: AppColors.muted),
                   ),
               ],
             ),
@@ -93,8 +99,7 @@ class _ProductMiniCardState extends ConsumerState<ProductMiniCard> with ProductC
                         padding: const EdgeInsets.only(top: 3),
                         child: Text(
                           category,
-                          style:
-                              AppText.micro.copyWith(fontSize: 8, color: const Color(0xFF9A8991)),
+                          style: AppText.micro.copyWith(color: const Color(0xFF9A8991)),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -104,15 +109,20 @@ class _ProductMiniCardState extends ConsumerState<ProductMiniCard> with ProductC
                     Row(
                       children: [
                         Expanded(
-                          child: Text(
-                            _product.price?.display ?? '—',
-                            style: AppText.price,
-                            maxLines: 1,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              _product.price?.display ?? '—',
+                              style: AppText.price,
+                              maxLines: 1,
+                            ),
                           ),
                         ),
+                        const SizedBox(width: 6),
                         _AddChip(
                           isBusy: _isAdding,
-                          onPressed: _product.isAvailable ? _add : null,
+                          onPressed: _product.canBuy ? _add : null,
                         ),
                       ],
                     ),

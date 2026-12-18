@@ -36,7 +36,7 @@ class CartSummary extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Order Summary', style: AppText.h4.copyWith(fontSize: 18)),
+          Text('Order Summary', style: AppText.h4),
           const SizedBox(height: 13),
           TotalRow(label: 'Subtotal', value: totals.subtotal.display),
           if (!totals.discount.isZero)

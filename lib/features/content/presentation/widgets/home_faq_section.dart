@@ -39,7 +39,7 @@ class HomeFaqSection extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (introTitle case final String title)
-                    Text(title, style: AppText.h4.copyWith(fontSize: 16)),
+                    Text(title, style: AppText.h5),
                   if (introText case final String text) ...[
                     const SizedBox(height: 5),
                     Text(text, style: AppText.micro),

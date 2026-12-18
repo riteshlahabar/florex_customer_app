@@ -67,15 +67,17 @@ class HomeLink extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              label.toUpperCase(),
-              style: AppText.micro.copyWith(
-                color: color,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.26,
+            Flexible(
+              child: Text(
+                label.toUpperCase(),
+                style: AppText.micro.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.6,
+                ),
               ),
             ),
-            const SizedBox(width: 14),
+            const SizedBox(width: 10),
             Icon(Icons.north_east, size: 11, color: color),
           ],
         ),

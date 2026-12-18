@@ -48,8 +48,9 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen>
   bool _isBuying = false;
   bool _isSaving = false;
 
-  /// The variant in play: the customer's choice, else the product's default.
-  ProductVariant? _variantFor(Product product) => _selected ?? product.defaultVariant;
+  /// The variant in play: the customer's choice, else the product's default
+  /// (or, when that has sold out, an option still in stock).
+  ProductVariant? _variantFor(Product product) => _selected ?? product.preferredVariant;
 
   Future<void> _addToCart(Product product, {required bool thenCheckout}) async {
     final variant = _variantFor(product);
@@ -166,7 +167,7 @@ class _Body extends StatelessWidget {
         if (_product.colours.isNotEmpty)
           Text(
             _product.colours.map((c) => c.name).join(' · ').toUpperCase(),
-            style: AppText.kickerSmall.copyWith(color: AppColors.accent, letterSpacing: 1.36),
+            style: AppText.kickerSmall.copyWith(color: AppColors.accent, letterSpacing: 1),
           ),
         const SizedBox(height: AppDimens.gapSm),
         Text(_product.name, style: AppText.h2.copyWith(fontSize: 27)),
@@ -222,6 +223,7 @@ class _Body extends StatelessWidget {
         const SizedBox(height: AppDimens.gapMd),
         ProductBuyActions(
           isAvailable: _product.isAvailable,
+          isInStock: _product.isInStockFor(selected),
           isSaved: isSaved,
           isSaving: isSaving,
           isAdding: isAdding,
@@ -241,7 +243,7 @@ class _Body extends StatelessWidget {
           SectionHeading(title: 'You may also like', style: AppText.h3),
           const SizedBox(height: 13),
           SizedBox(
-            height: 300,
+            height: ProductMiniCard.heightFor(context, width: 170),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: EdgeInsets.zero,

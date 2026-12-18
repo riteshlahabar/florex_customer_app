@@ -77,13 +77,13 @@ class _StepButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-        width: 30,
-        height: 30,
+        width: 34,
+        height: 34,
         child: IconButton(
           onPressed: onPressed,
           tooltip: tooltip,
           padding: EdgeInsets.zero,
-          iconSize: 14,
+          iconSize: 16,
           color: AppColors.plum,
           disabledColor: AppColors.faint,
           icon: Icon(icon),

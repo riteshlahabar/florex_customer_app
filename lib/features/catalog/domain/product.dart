@@ -26,6 +26,7 @@ class ProductVariant {
     this.mrp,
     this.discountPercent = 0,
     this.isDefault = false,
+    this.isInStock = true,
   });
 
   factory ProductVariant.fromJson(Map<String, dynamic> json) => ProductVariant(
@@ -36,6 +37,7 @@ class ProductVariant {
         mrp: Money.maybe(json['mrp']),
         discountPercent: json.intOrNull('discount_percent') ?? 0,
         isDefault: json.flag('is_default'),
+        isInStock: json.flagOr('is_in_stock', fallback: true),
       );
 
   final int id;
@@ -45,6 +47,9 @@ class ProductVariant {
   final Money? mrp;
   final int discountPercent;
   final bool isDefault;
+
+  /// Missing means in stock.
+  final bool isInStock;
 }
 
 /// The full product, as the product page needs it.
@@ -66,6 +71,7 @@ class Product {
     this.priceFrom,
     this.mrp,
     this.discountPercent = 0,
+    this.isInStock = true,
   });
 
   factory Product.fromJson(Map<String, dynamic> json) => Product(
@@ -84,6 +90,7 @@ class Product {
         discountPercent: json.intOrNull('discount_percent') ?? 0,
         rating: Rating.fromJson(json.objOrNull('rating')),
         isAvailable: json.flag('is_available'),
+        isInStock: json.flagOr('is_in_stock', fallback: true),
       );
 
   final int id;
@@ -102,6 +109,20 @@ class Product {
   final Rating rating;
   final bool isAvailable;
 
+  /// False when every active variant is sold out. Missing means in stock.
+  final bool isInStock;
+
+  /// Whether [variant] (or, with none chosen, the product) is in stock.
+  bool isInStockFor(ProductVariant? variant) => variant?.isInStock ?? isInStock;
+
   ProductVariant? get defaultVariant =>
       variants.where((v) => v.isDefault).firstOrNull ?? variants.firstOrNull;
+
+  /// The option to offer first: the default, unless it has sold out and
+  /// another option has not.
+  ProductVariant? get preferredVariant {
+    final fallback = defaultVariant;
+    if (fallback == null || fallback.isInStock) return fallback;
+    return variants.where((v) => v.isInStock).firstOrNull ?? fallback;
+  }
 }

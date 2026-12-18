@@ -10,11 +10,13 @@ import '../../../../core/theme/app_text_styles.dart';
 ///
 /// A product the server says is unavailable keeps only the wishlist button -
 /// there is nothing to add to a cart, and offering it would only produce a
-/// refusal from the server.
+/// refusal from the server. An available product whose chosen option has sold
+/// out says "Out of Stock" and keeps its buying buttons disabled.
 class ProductBuyActions extends StatelessWidget {
   const ProductBuyActions({
     required this.isAvailable,
     required this.isSaved,
+    this.isInStock = true,
     required this.isSaving,
     required this.isAdding,
     required this.isBuying,
@@ -26,6 +28,7 @@ class ProductBuyActions extends StatelessWidget {
   });
 
   final bool isAvailable;
+  final bool isInStock;
   final bool isSaved;
   final bool isSaving;
   final bool isAdding;
@@ -75,14 +78,24 @@ class ProductBuyActions extends StatelessWidget {
               child: SecondaryButton(
                 label: 'Add to cart',
                 isBusy: isAdding,
-                onPressed: onAddToCart,
+                onPressed: isInStock ? onAddToCart : null,
                 height: 43,
               ),
             ),
           ],
         ),
         const SizedBox(height: AppDimens.gapSm),
-        PrimaryButton(label: buyLabel, isBusy: isBuying, onPressed: onBuyNow, height: 43),
+        if (isInStock)
+          PrimaryButton(label: buyLabel, isBusy: isBuying, onPressed: onBuyNow, height: 43)
+        else ...[
+          const PrimaryButton(label: 'Out of Stock', onPressed: null, height: 43),
+          const SizedBox(height: AppDimens.gapSm),
+          Text(
+            'This option is out of stock right now.',
+            style: AppText.micro.copyWith(color: AppColors.danger),
+            textAlign: TextAlign.center,
+          ),
+        ],
       ],
     );
   }

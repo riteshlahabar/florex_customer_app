@@ -130,8 +130,7 @@ class _CartBody extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text('Items in your cart', style: AppText.h4.copyWith(fontSize: 18)),
-              const Spacer(),
+              Expanded(child: Text('Items in your cart', style: AppText.h4)),
               Text(
                 '${cart.totals.itemCount} ${cart.totals.itemCount == 1 ? 'item' : 'items'}',
                 style: AppText.micro,
@@ -139,6 +138,11 @@ class _CartBody extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 11),
+          if (cart.hasOutOfStockItems && !cart.hasUnavailableItems)
+            const NoticeStrip(
+              message: 'Some flowers in your cart are out of stock. '
+                  'Remove them to continue to checkout.',
+            ),
           if (cart.hasUnavailableItems)
             const NoticeStrip(
               message: 'Some flowers in your cart are no longer available. '
@@ -177,15 +181,15 @@ class _CartBody extends StatelessWidget {
                 PrimaryButton(
                   label: 'Proceed to checkout',
                   height: 45,
-                  onPressed: cart.hasUnavailableItems
-                      ? null
-                      : () => context.goTo(Routes.checkoutAddress),
+                  onPressed: cart.canCheckout
+                      ? () => context.goTo(Routes.checkoutAddress)
+                      : null,
                 ),
                 const SizedBox(height: 11),
                 Text(
                   'Choose your preferred future delivery date at checkout. '
                   'Delivery is limited to configured Nashik PIN codes.',
-                  style: AppText.micro.copyWith(fontSize: 8),
+                  style: AppText.micro,
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -268,7 +272,7 @@ class _Assurance extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 5),
-            Text(message, style: AppText.micro.copyWith(fontSize: 8)),
+            Text(message, style: AppText.micro),
           ],
         ),
       );

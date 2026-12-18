@@ -75,47 +75,49 @@ class _PincodeCheckPanelState extends ConsumerState<PincodeCheckPanel> {
       borderColor: AppColors.line,
       padding: const EdgeInsets.all(13),
       child: Column(
+        // Only as tall as its content, so the CHANGE sheet hugs the panel.
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               const Icon(Icons.my_location_outlined, size: 13, color: AppColors.plum),
               const SizedBox(width: 7),
-              Text(
-                widget.title,
-                style: AppText.caption.copyWith(color: AppColors.plum, fontWeight: FontWeight.w700),
+              Expanded(
+                child: Text(
+                  widget.title,
+                  style: AppText.caption.copyWith(color: AppColors.plum, fontWeight: FontWeight.w700),
+                ),
               ),
             ],
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: SizedBox(
-                  height: 39,
+          // The box and the button share one height: the theme's own padding
+          // makes the box AppDimens.fieldHeight, and the button stretches with
+          // it when the phone's text size makes it taller.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
                   child: TextField(
                     controller: _controller,
                     keyboardType: TextInputType.number,
-                    maxLength: 6,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    style: AppText.input.copyWith(fontSize: 11),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(6),
+                    ],
+                    style: AppText.input,
                     cursorColor: AppColors.plum,
                     onSubmitted: (_) => _check(),
-                    decoration: const InputDecoration(
-                      hintText: 'Enter Nashik PIN code',
-                      counterText: '',
-                      contentPadding: EdgeInsets.symmetric(horizontal: 10),
-                    ),
+                    decoration: const InputDecoration(hintText: 'Enter Nashik PIN code'),
                   ),
                 ),
-              ),
-              const SizedBox(width: 7),
-              SizedBox(
-                height: 39,
-                child: FilledButton(
+                const SizedBox(width: 7),
+                FilledButton(
                   onPressed: _isChecking ? null : _check,
                   style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 39),
+                    minimumSize: const Size(0, AppDimens.fieldHeight),
                     padding: const EdgeInsets.symmetric(horizontal: 13),
                   ),
                   child: _isChecking
@@ -126,11 +128,11 @@ class _PincodeCheckPanelState extends ConsumerState<PincodeCheckPanel> {
                         )
                       : const Text('CHECK'),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: 6),
-          Text(widget.helper, style: AppText.micro.copyWith(fontSize: 8)),
+          Text(widget.helper, style: AppText.micro),
           if (_localError case final String error)
             Padding(
               padding: const EdgeInsets.only(top: 7),
@@ -162,12 +164,13 @@ class _PincodeCheckPanelState extends ConsumerState<PincodeCheckPanel> {
 Future<void> showPincodeSheet(BuildContext context) => showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => Padding(
+      // The sheet's own context, so the padding follows the keyboard.
+      builder: (sheetContext) => Padding(
         padding: EdgeInsets.fromLTRB(
           AppDimens.gutter,
           AppDimens.gapLg,
           AppDimens.gutter,
-          AppDimens.gapLg + MediaQuery.viewInsetsOf(context).bottom,
+          AppDimens.gapLg + MediaQuery.viewInsetsOf(sheetContext).bottom,
         ),
         child: const PincodeCheckPanel(title: 'Where should we deliver?'),
       ),

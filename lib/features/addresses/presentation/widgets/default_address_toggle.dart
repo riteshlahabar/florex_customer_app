@@ -36,9 +36,11 @@ class DefaultAddressToggle extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppDimens.gapSm),
-              Text(
-                'Set as default address',
-                style: AppText.micro.copyWith(color: AppColors.plum),
+              Expanded(
+                child: Text(
+                  'Set as default address',
+                  style: AppText.caption.copyWith(color: AppColors.plum),
+                ),
               ),
             ],
           ),

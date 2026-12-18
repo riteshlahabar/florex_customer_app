@@ -10,8 +10,9 @@ import '../../../catalog/domain/category.dart';
 import '../../domain/home_section.dart';
 
 /// The category mosaic: one tall tile on the left, two stacked on the right,
-/// as the design draws it. With other counts it falls back to a plain pair of
-/// columns so an admin adding a fourth category never breaks the layout.
+/// as the design draws it. With other counts it falls back to pairs, and an
+/// odd last category spans the full width rather than sitting alone in half
+/// a row.
 class HomeCategoryGrid extends StatelessWidget {
   const HomeCategoryGrid({required this.section, super.key});
 
@@ -72,20 +73,45 @@ class _Columns extends StatelessWidget {
 
   final List<Category> categories;
 
+  static const _gap = 10.0;
+  static const _tileAspect = 0.95;
+
   @override
-  Widget build(BuildContext context) => GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        padding: EdgeInsets.zero,
-        itemCount: categories.length,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
-          childAspectRatio: 0.95,
-        ),
-        itemBuilder: (_, i) => _Tile(category: categories[i]),
+  Widget build(BuildContext context) {
+    final rows = <Widget>[];
+    for (var i = 0; i < categories.length; i += 2) {
+      if (i > 0) rows.add(const SizedBox(height: _gap));
+      final isLastAlone = i + 1 >= categories.length;
+      rows.add(
+        isLastAlone
+            // Full width, and as tall as the tiles above it.
+            ? LayoutBuilder(
+                builder: (_, constraints) => SizedBox(
+                  height: (constraints.maxWidth - _gap) / 2 / _tileAspect,
+                  child: _Tile(category: categories[i]),
+                ),
+              )
+            : Row(
+                children: [
+                  Expanded(
+                    child: AspectRatio(
+                      aspectRatio: _tileAspect,
+                      child: _Tile(category: categories[i]),
+                    ),
+                  ),
+                  const SizedBox(width: _gap),
+                  Expanded(
+                    child: AspectRatio(
+                      aspectRatio: _tileAspect,
+                      child: _Tile(category: categories[i + 1]),
+                    ),
+                  ),
+                ],
+              ),
       );
+    }
+    return Column(children: rows);
+  }
 }
 
 class _Tile extends StatelessWidget {
@@ -115,7 +141,7 @@ class _Tile extends StatelessWidget {
                   children: [
                     Text(
                       category.name,
-                      style: AppText.h4.copyWith(color: AppColors.card),
+                      style: AppText.h5.copyWith(color: AppColors.card),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),

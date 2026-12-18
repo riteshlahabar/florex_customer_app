@@ -65,7 +65,7 @@ class SecondaryButton extends StatelessWidget {
       );
 }
 
-/// The 8px pair of actions on a product card ("VIEW" / "ADD TO CART").
+/// The small pair of actions on a product card ("VIEW" / "ADD TO CART").
 class CardActionButton extends StatelessWidget {
   const CardActionButton({
     required this.label,
@@ -84,7 +84,7 @@ class CardActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final foreground = isFilled ? AppColors.card : AppColors.plum;
     return SizedBox(
-      height: 30,
+      height: 36,
       child: Material(
         color: isFilled ? AppColors.plum : AppColors.card,
         shape: const RoundedRectangleBorder(
@@ -97,11 +97,16 @@ class CardActionButton extends StatelessWidget {
           child: Center(
             child: isBusy
                 ? _Spinner(color: foreground, size: 12)
-                : Text(
-                    label.toUpperCase(),
-                    style: AppText.buttonSmall.copyWith(color: foreground),
-                    maxLines: 1,
-                    textAlign: TextAlign.center,
+                : Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        label.toUpperCase(),
+                        style: AppText.buttonSmall.copyWith(color: foreground),
+                        maxLines: 1,
+                      ),
+                    ),
                   ),
           ),
         ),
@@ -110,7 +115,7 @@ class CardActionButton extends StatelessWidget {
   }
 }
 
-/// An inline text link, 10px plum bold, as the design draws "Forgot password?".
+/// An inline text link, plum and bold, as the design draws "Forgot password?".
 class LinkButton extends StatelessWidget {
   const LinkButton({required this.label, required this.onPressed, this.color, super.key});
 
@@ -125,6 +130,8 @@ class LinkButton extends StatelessWidget {
       );
 }
 
+/// A button's label. One too long for its button is drawn smaller rather than
+/// cut off: it can end in the amount the customer is about to pay.
 class _Label extends StatelessWidget {
   const _Label({required this.label, this.icon});
 
@@ -133,20 +140,19 @@ class _Label extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Text(
-      label.toUpperCase(),
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      textAlign: TextAlign.center,
-    );
-    if (icon == null) return text;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(icon, size: 15),
-        const SizedBox(width: AppDimens.gapSm),
-        Flexible(child: text),
-      ],
+    final text = Text(label.toUpperCase(), maxLines: 1);
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: icon == null
+          ? text
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 16),
+                const SizedBox(width: AppDimens.gapSm),
+                text,
+              ],
+            ),
     );
   }
 }

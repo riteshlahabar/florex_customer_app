@@ -17,6 +17,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../domain/address.dart';
 import '../addresses_view_model.dart';
 import '../widgets/default_address_toggle.dart';
+import '../widgets/standard_address_fields.dart';
 
 /// Add or edit a delivery address.
 ///
@@ -38,9 +39,7 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
   final _label = TextEditingController();
   final _name = TextEditingController();
   final _phone = TextEditingController();
-  final _pincode = TextEditingController();
-  final _area = TextEditingController();
-  final _address = TextEditingController();
+  final _place = StandardAddressControllers();
 
   bool _isDefault = false;
   bool _isSaving = false;
@@ -51,9 +50,10 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
 
   @override
   void dispose() {
-    for (final controller in [_label, _name, _phone, _pincode, _area, _address]) {
+    for (final controller in [_label, _name, _phone]) {
       controller.dispose();
     }
+    _place.dispose();
     super.dispose();
   }
 
@@ -63,26 +63,42 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
     _label.text = address.label ?? '';
     _name.text = address.recipientName;
     _phone.text = address.recipientPhone;
-    _pincode.text = address.pincode;
-    _area.text = address.area;
-    _address.text = address.fullAddress;
+    _place.prefill(address);
     _isDefault = address.isDefault;
+    if (_place.needsPlace) _fillPlace(address.pincode);
+  }
+
+  /// The PIN is the last address field, so the district and state it implies
+  /// are only written where the customer left them blank.
+  Future<void> _fillPlace(String pincode) async {
+    final place = await ref.read(addressesViewModelProvider.notifier).placeOf(pincode);
+    if (!mounted || place == null || _place.pincode.text != pincode) return;
+    _place.fillPlace(districtName: place.district, stateName: place.state);
   }
 
   String? _fieldError(String field) =>
       _failure is ValidationFailure ? (_failure! as ValidationFailure).firstErrorFor(field) : null;
 
   Future<void> _save() async {
-    setState(() => _failure = null);
+    if (_failure != null) {
+      setState(() => _failure = null);
+      // The fields must let go of the server's last messages before they validate.
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+    }
     if (!_form.currentState!.validateAndReveal()) return;
 
     final input = AddressInput(
       label: _label.text.trim().isEmpty ? null : _label.text.trim(),
       recipientName: _name.text,
       recipientPhone: _phone.text,
-      pincode: _pincode.text,
-      area: _area.text,
-      fullAddress: _address.text,
+      fullAddress: _place.address.text,
+      area: _place.area.text,
+      city: _place.city.text,
+      landmark: _place.landmark.text,
+      district: _place.district.text,
+      state: _place.state.text,
+      pincode: _place.pincode.text,
       isDefault: _isDefault,
     );
 
@@ -101,7 +117,10 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
       showToast(context, _isEditing ? 'Address updated' : 'Address saved');
       context.pop();
     } else if (failure is ValidationFailure) {
-      // Re-run validation so the server's per-field messages appear inline.
+      // Re-run validation so the server's per-field messages appear inline,
+      // once the fields have been rebuilt with them.
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
       _form.currentState!.validateAndReveal();
     }
   }
@@ -141,7 +160,7 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Address information', style: AppText.h4.copyWith(fontSize: 18)),
+                  Text('Address information', style: AppText.h4),
                   const SizedBox(height: 14),
                   if (NoticeStrip.forFailure(
                     _failure is ValidationFailure ? null : _failure,
@@ -173,47 +192,10 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
                         ? null
                         : 'Please enter a valid 10-digit Indian mobile number.',
                   ),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: FlorexField(
-                          label: 'PIN code',
-                          controller: _pincode,
-                          isRequired: true,
-                          hint: '6-digit PIN',
-                          keyboardType: TextInputType.number,
-                          maxLength: 6,
-                          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                          serverError: _fieldError('pincode'),
-                          textInputAction: TextInputAction.next,
-                          validator: (value) => RegExp(r'^\d{6}$').hasMatch(value)
-                              ? null
-                              : 'Please enter a valid 6-digit PIN code.',
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: FlorexField(
-                          label: 'Locality',
-                          controller: _area,
-                          isRequired: true,
-                          hint: 'Area / locality',
-                          serverError: _fieldError('area'),
-                          textInputAction: TextInputAction.next,
-                        ),
-                      ),
-                    ],
-                  ),
-                  FlorexField(
-                    label: 'House / Building / Street',
-                    controller: _address,
-                    isRequired: true,
-                    hint: 'House number, building name, street and other details',
-                    maxLines: 4,
-                    serverError: _fieldError('full_address'),
-                    validator: (value) =>
-                        value.length < 5 ? 'Please enter the full delivery address.' : null,
+                  StandardAddressFields(
+                    controllers: _place,
+                    errorFor: _fieldError,
+                    onPincodeComplete: _fillPlace,
                   ),
                   FlorexField(
                     label: 'Label (optional)',
@@ -251,7 +233,7 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
                   Text(
                     'FLOREX delivers to configured Nashik PIN codes. Your PIN code is '
                     'checked for serviceability before the order is confirmed.',
-                    style: AppText.micro.copyWith(fontSize: 8),
+                    style: AppText.micro,
                   ),
                 ],
               ),

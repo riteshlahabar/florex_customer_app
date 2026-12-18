@@ -118,7 +118,7 @@ class _ContactFormState extends ConsumerState<ContactForm> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Send an enquiry', style: AppText.h4.copyWith(fontSize: 17)),
+            Text('Send an enquiry', style: AppText.h4),
             const SizedBox(height: AppDimens.gapMd),
             if (NoticeStrip.forFailure(_failure is ValidationFailure ? null : _failure)
                 case final Widget notice)

@@ -31,6 +31,7 @@ class ProductCard {
     this.mrp,
     this.discountPercent = 0,
     this.isFeatured = false,
+    this.isInStock = true,
   });
 
   factory ProductCard.fromJson(Map<String, dynamic> json) => ProductCard(
@@ -45,6 +46,8 @@ class ProductCard {
         rating: Rating.fromJson(json.objOrNull('rating')),
         isFeatured: json.flag('is_featured'),
         isAvailable: json.flag('is_available'),
+        // Missing means in stock: an older API does not send it.
+        isInStock: json.flagOr('is_in_stock', fallback: true),
       );
 
   final int id;
@@ -58,4 +61,10 @@ class ProductCard {
   final Rating rating;
   final bool isFeatured;
   final bool isAvailable;
+
+  /// False when every active variant is sold out: still listed, not buyable.
+  final bool isInStock;
+
+  /// Something can be added to a cart: available and in stock.
+  bool get canBuy => isAvailable && isInStock;
 }

@@ -56,15 +56,11 @@ class ProfileDetailRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: AppText.nano.copyWith(fontSize: 7, letterSpacing: 1)),
+              Text(label, style: AppText.nano),
               const SizedBox(height: 3),
               Text(
                 _isEmpty ? 'Not added' : value!,
-                style: AppText.caption.copyWith(
-                  color: _isEmpty ? AppColors.muted : AppColors.ink,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: AppText.label.copyWith(color: _isEmpty ? AppColors.muted : AppColors.ink),
               ),
             ],
           ),

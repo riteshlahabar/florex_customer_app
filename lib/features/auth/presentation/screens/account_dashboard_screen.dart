@@ -35,7 +35,7 @@ class AccountDashboardScreen extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => context.goTo(Routes.help),
-            child: Text('Help', style: AppText.link.copyWith(fontSize: 11)),
+            child: Text('Help', style: AppText.link),
           ),
         ],
       ),
@@ -157,7 +157,7 @@ class _HelpStrip extends StatelessWidget {
               children: [
                 Text(
                   'Need a little help?',
-                  style: AppText.caption.copyWith(color: AppColors.plum, fontSize: 12, fontWeight: FontWeight.w700),
+                  style: AppText.label.copyWith(color: AppColors.plum),
                 ),
                 const SizedBox(height: 3),
                 Text('Our customer care team is here for you', style: AppText.micro),
