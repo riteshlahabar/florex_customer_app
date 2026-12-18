@@ -4,6 +4,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_dimens.dart';
 import '../../theme/app_text_styles.dart';
 import '../../types/money.dart';
+import '../../types/sale_unit.dart';
 
 /// Price, compare-at price and the saving, laid out as the design draws it.
 ///
@@ -15,10 +16,14 @@ class PriceLine extends StatelessWidget {
     this.compareAt,
     this.discountLabel,
     this.priceStyle,
+    this.unit,
     super.key,
   });
 
   final Money price;
+
+  /// Adds " / bundle" after the price when given.
+  final SaleUnit? unit;
   final Money? compareAt;
   final String? discountLabel;
   final TextStyle? priceStyle;
@@ -31,7 +36,10 @@ class PriceLine extends StatelessWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         spacing: AppDimens.gapSm,
         children: [
-          Text(price.display, style: priceStyle ?? AppText.price),
+          if (unit case final SaleUnit unit)
+            UnitPriceText(price: price, unit: unit, style: priceStyle ?? AppText.price)
+          else
+            Text(price.display, style: priceStyle ?? AppText.price),
           if (_showsCompareAt) Text(compareAt!.display, style: AppText.priceStruck),
           if (discountLabel case final String label)
             Text(
@@ -43,6 +51,41 @@ class PriceLine extends StatelessWidget {
             ),
         ],
       );
+}
+
+/// "₹500 / bundle": the price in [style], the unit after it a little quieter.
+/// One line; ellipsized rather than overflowing a narrow phone.
+class UnitPriceText extends StatelessWidget {
+  const UnitPriceText({required this.price, required this.unit, this.style, super.key});
+
+  final Money price;
+  final SaleUnit unit;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = style ?? AppText.price;
+    final size = base.fontSize;
+    return Text.rich(
+      TextSpan(
+        text: price.display,
+        style: base,
+        children: [
+          TextSpan(
+            text: unit.perUnit,
+            style: base.copyWith(
+              // Quieter than the price, never below the 11px floor.
+              fontSize: size == null ? null : (size * 0.72).clamp(11, size),
+              fontWeight: FontWeight.w600,
+              color: AppColors.muted,
+            ),
+          ),
+        ],
+      ),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+  }
 }
 
 /// One line of a totals block: a label on the left, an amount on the right.

@@ -15,6 +15,7 @@ class ProductDetail {
     required this.reviews,
     required this.ratingBreakdown,
     required this.approvedReviewCount,
+    this.myReviewStatus,
   });
 
   factory ProductDetail.fromJson(Map<String, dynamic> json) {
@@ -33,6 +34,7 @@ class ProductDetail {
             if (int.tryParse('${e.key}') != null && e.value is num) int.parse('${e.key}'): (e.value as num).toInt(),
       },
       approvedReviewCount: json.intOrNull('approved_review_count') ?? 0,
+      myReviewStatus: MyReviewStatus.maybe(json['my_review_status']),
     );
   }
 
@@ -43,4 +45,8 @@ class ProductDetail {
   /// Approved review count per star, 1 to 5.
   final Map<int, int> ratingBreakdown;
   final int approvedReviewCount;
+
+  /// This customer's own review of the product; null for a guest or when
+  /// they have not written one.
+  final MyReviewStatus? myReviewStatus;
 }

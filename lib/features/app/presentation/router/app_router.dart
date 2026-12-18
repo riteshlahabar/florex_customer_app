@@ -12,6 +12,7 @@ import '../../../catalog/presentation/screens/categories_screen.dart';
 import '../../../catalog/presentation/screens/offers_screen.dart';
 import '../../../catalog/presentation/screens/product_details_screen.dart';
 import '../../../catalog/presentation/screens/product_listing_screen.dart';
+import '../../../catalog/presentation/screens/review_form_screen.dart';
 import '../../../catalog/presentation/screens/search_screen.dart';
 import '../../../content/presentation/screens/content_page_screen.dart';
 import '../../../content/presentation/screens/home_screen.dart';
@@ -96,6 +97,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => NavScaffold(
           tab: NavTab.shop,
           child: ProductDetailsScreen(slug: state.pathParameters['slug']!),
+        ),
+      ),
+      GoRoute(
+        path: '${Routes.review}/:slug',
+        name: RouteNames.review,
+        builder: (_, state) => NavScaffold(
+          tab: NavTab.shop,
+          child: ReviewFormScreen(
+            productSlug: state.pathParameters['slug']!,
+            productName: state.uri.queryParameters['name'],
+          ),
         ),
       ),
 

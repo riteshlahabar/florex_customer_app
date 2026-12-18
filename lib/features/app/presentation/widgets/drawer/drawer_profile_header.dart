@@ -8,11 +8,10 @@ import '../../../../auth/presentation/widgets/user_avatar.dart';
 
 /// The top of the drawer: who is signed in, or an invitation to sign in.
 class DrawerProfileHeader extends StatelessWidget {
-  const DrawerProfileHeader({required this.user, required this.onProfile, required this.onSignIn, super.key});
+  const DrawerProfileHeader({required this.user, required this.onSignIn, super.key});
 
   /// Null for a guest.
   final User? user;
-  final VoidCallback onProfile;
   final VoidCallback onSignIn;
 
   static const _gradient = LinearGradient(
@@ -32,27 +31,37 @@ class DrawerProfileHeader extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          UserAvatar(name: customer?.name, url: customer?.avatarUrl, size: 66),
-          const SizedBox(height: AppDimens.gapMd),
-          Text(
-            customer?.displayName ?? 'Welcome to FLOREX',
-            style: AppText.h3.copyWith(color: AppColors.card),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          // Photo and name side by side; Profile itself is a drawer menu item.
+          Row(
+            children: [
+              UserAvatar(name: customer?.name, url: customer?.avatarUrl, size: 56),
+              const SizedBox(width: AppDimens.gapMd),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      customer?.displayName ?? 'Welcome to FLOREX',
+                      style: AppText.h3.copyWith(color: AppColors.card),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      customer?.email ?? 'Sign in to track orders and keep your favourites.',
+                      style: AppText.micro.copyWith(color: AppColors.blushStrong),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 3),
-          Text(
-            customer?.email ?? 'Sign in to track orders and keep your favourites.',
-            style: AppText.micro.copyWith(color: AppColors.blushStrong),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-          const SizedBox(height: AppDimens.gapMd),
-          _HeaderButton(
-            label: customer == null ? 'SIGN IN' : 'VIEW PROFILE',
-            icon: customer == null ? Icons.login : Icons.north_east,
-            onPressed: customer == null ? onSignIn : onProfile,
-          ),
+          if (customer == null) ...[
+            const SizedBox(height: AppDimens.gapMd),
+            _HeaderButton(label: 'SIGN IN', icon: Icons.login, onPressed: onSignIn),
+          ],
         ],
       ),
     );

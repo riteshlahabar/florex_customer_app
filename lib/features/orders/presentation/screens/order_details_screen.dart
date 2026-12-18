@@ -15,6 +15,7 @@ import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../app/presentation/router/app_routes.dart';
 import '../../../app/presentation/router/navigation.dart';
+import '../../../catalog/presentation/widgets/write_review_button.dart';
 import '../../domain/order.dart';
 import '../order_view_models.dart';
 import '../widgets/order_cancellation.dart';
@@ -99,15 +100,29 @@ class _Body extends StatelessWidget {
             padding: const EdgeInsets.all(15),
             child: Column(
               children: [
-                for (final line in _order.lines)
+                for (final line in _order.lines) ...[
                   TotalRow(
                     label: line.productName,
                     note: [
                       if (line.variantName case final String variant) variant,
-                      'Qty ${line.quantity} × ${line.unitPrice.display}',
+                      '${line.unit.quantity(line.quantity)} × ${line.unit.price(line.unitPrice)}',
                     ].join(' · '),
                     value: line.lineTotal.display,
                   ),
+                  if (line.productSlug case final String slug when _order.isDelivered)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: AppDimens.gapSm),
+                        child: WriteReviewButton(
+                          productSlug: slug,
+                          productName: line.productName,
+                          reviewedLabel: line.isReviewed ? 'Reviewed' : null,
+                          isCompact: true,
+                        ),
+                      ),
+                    ),
+                ],
                 const Divider(height: 20),
                 TotalRow(label: 'Subtotal', value: _order.totals.subtotal.display),
                 if (!_order.totals.discount.isZero)

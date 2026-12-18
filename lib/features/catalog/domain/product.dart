@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/json/json_reader.dart';
 import '../../../core/types/money.dart';
+import '../../../core/types/sale_unit.dart';
 import 'category.dart';
 import 'product_card.dart';
 
@@ -28,6 +29,7 @@ class ProductVariant {
     this.isDefault = false,
     this.isInStock = true,
     this.imageUrls = const [],
+    this.unit = SaleUnit.piece,
   });
 
   factory ProductVariant.fromJson(Map<String, dynamic> json) => ProductVariant(
@@ -41,6 +43,7 @@ class ProductVariant {
         // Owner decision: a missing is_in_stock means in stock. Keep this default.
         isInStock: json.flagOr('is_in_stock', fallback: true),
         imageUrls: _imageUrls(json),
+        unit: SaleUnit.fromJson(json),
       );
 
   /// `images` in order (up to five); missing or malformed means none. An API
@@ -66,6 +69,9 @@ class ProductVariant {
 
   /// Missing means in stock.
   final bool isInStock;
+
+  /// What one of this variant is (bundle, kg...); missing means a piece.
+  final SaleUnit unit;
 }
 
 /// The full product, as the product page needs it.

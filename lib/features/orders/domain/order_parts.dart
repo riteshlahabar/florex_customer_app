@@ -2,25 +2,48 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/json/json_reader.dart';
 import '../../../core/types/money.dart';
+import '../../../core/types/sale_unit.dart';
 import 'payment_method.dart';
 
 @immutable
 class OrderLine {
-  const OrderLine({required this.productName, required this.quantity, required this.unitPrice, required this.lineTotal, this.variantName});
+  const OrderLine({
+    required this.productName,
+    required this.quantity,
+    required this.unitPrice,
+    required this.lineTotal,
+    this.variantName,
+    this.productSlug,
+    this.isReviewed = false,
+    this.unit = SaleUnit.piece,
+  });
 
   factory OrderLine.fromJson(Map<String, dynamic> json) => OrderLine(
         productName: json.str('product_name'),
+        productSlug: json.strOrNull('product_slug'),
+        isReviewed: json.flag('is_reviewed'),
         variantName: json.strOrNull('variant_name'),
         quantity: json.integer('quantity'),
         unitPrice: Money.fromJson(json.obj('unit_price')),
         lineTotal: Money.fromJson(json.obj('line_total')),
+        unit: SaleUnit.from([json, json.objOrNull('variant')]),
       );
 
   final String productName;
+
+  /// The product's current slug, for "Write a review"; absent when the
+  /// product has since been removed (or the server does not send it).
+  final String? productSlug;
+
+  /// Whether this customer has already reviewed the product; missing means no.
+  final bool isReviewed;
   final String? variantName;
   final int quantity;
   final Money unitPrice;
   final Money lineTotal;
+
+  /// The unit bought; missing means a piece.
+  final SaleUnit unit;
 }
 
 @immutable

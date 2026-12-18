@@ -26,6 +26,7 @@ import '../widgets/product_gallery.dart';
 import '../widgets/product_info_panels.dart';
 import '../widgets/product_mini_card.dart';
 import '../widgets/product_variants.dart';
+import '../widgets/write_review_button.dart';
 
 /// The product page: gallery, copy, variants, PIN check, panels, reviews and
 /// related flowers.
@@ -154,6 +155,7 @@ class _Body extends StatelessWidget {
     final price = selected?.price ?? _product.priceFrom;
     final mrp = selected?.mrp ?? _product.mrp;
     final discount = selected?.discountPercent ?? _product.discountPercent;
+    final unit = (selected ?? _product.defaultVariant)?.unit;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 15, 16, AppDimens.gapXxl),
@@ -190,6 +192,7 @@ class _Body extends StatelessWidget {
             compareAt: mrp,
             discountLabel: discount > 0 ? '$discount% OFF' : null,
             priceStyle: AppText.priceLarge,
+            unit: unit,
           )
         else
           Text('Price on request', style: AppText.bodySmall),
@@ -241,6 +244,11 @@ class _Body extends StatelessWidget {
           rating: _product.rating,
           reviews: detail.reviews.items,
           approvedCount: detail.approvedReviewCount,
+          action: WriteReviewButton(
+            productSlug: _product.slug,
+            productName: _product.name,
+            reviewedLabel: WriteReviewButton.labelFor(detail.myReviewStatus),
+          ),
         ),
         if (detail.related.isNotEmpty) ...[
           const SizedBox(height: AppDimens.gapXl),

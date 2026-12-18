@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/presentation/widgets/florex_buttons.dart';
+import '../../../../core/presentation/widgets/price_line.dart';
 import '../../../../core/presentation/widgets/remote_image.dart';
 import '../../../../core/presentation/widgets/toast.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -87,10 +88,10 @@ class _WishlistRowState extends ConsumerState<WishlistRow> with ProductCardActio
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 7),
-                    Text(
-                      _product.price?.display ?? 'Price on request',
-                      style: AppText.price.copyWith(color: AppColors.ink),
-                    ),
+                    if (_product.price case final price?)
+                      UnitPriceText(price: price, unit: _product.unit, style: AppText.price.copyWith(color: AppColors.ink))
+                    else
+                      Text('Price on request', style: AppText.price.copyWith(color: AppColors.ink)),
                     const SizedBox(height: 9),
                     Row(
                       children: [

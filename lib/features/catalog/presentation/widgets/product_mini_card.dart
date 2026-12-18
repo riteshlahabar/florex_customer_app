@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/presentation/widgets/badges.dart';
+import '../../../../core/presentation/widgets/price_line.dart';
 import '../../../../core/presentation/widgets/remote_image.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimens.dart';
@@ -112,11 +113,10 @@ class _ProductMiniCardState extends ConsumerState<ProductMiniCard> with ProductC
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
-                            child: Text(
-                              _product.price?.display ?? '—',
-                              style: AppText.price,
-                              maxLines: 1,
-                            ),
+                            child: switch (_product.price) {
+                              final price? => UnitPriceText(price: price, unit: _product.unit),
+                              null => Text('—', style: AppText.price, maxLines: 1),
+                            },
                           ),
                         ),
                         const SizedBox(width: 6),

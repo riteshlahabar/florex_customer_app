@@ -63,7 +63,6 @@ class AppDrawer extends ConsumerWidget {
         children: [
           DrawerProfileHeader(
             user: user,
-            onProfile: () => _open(context, Routes.profile),
             onSignIn: () => _open(context, Routes.signIn),
           ),
           Expanded(

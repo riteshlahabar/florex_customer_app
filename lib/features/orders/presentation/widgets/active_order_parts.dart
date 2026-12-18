@@ -83,7 +83,7 @@ class OrderFact extends StatelessWidget {
       );
 }
 
-/// "2 × Red roses · Two dozen stems   ₹2,998.00".
+/// "2 bundles  Red roses · Two dozen stems   ₹2,998.00".
 class OrderLineRow extends StatelessWidget {
   const OrderLineRow({required this.line, super.key});
 
@@ -96,9 +96,15 @@ class OrderLineRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
+              constraints: const BoxConstraints(maxWidth: 92),
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(color: AppColors.blush, borderRadius: BorderRadius.circular(AppDimens.radiusSm)),
-              child: Text('${line.quantity}×', style: AppText.nano.copyWith(color: AppColors.plum, letterSpacing: 0)),
+              child: Text(
+                line.unit.quantity(line.quantity),
+                style: AppText.nano.copyWith(color: AppColors.plum, letterSpacing: 0),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
             const SizedBox(width: AppDimens.gapSm),
             Expanded(

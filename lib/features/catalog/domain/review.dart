@@ -30,3 +30,16 @@ class Review {
   final bool isVerified;
   final ServerDate? postedOn;
 }
+
+/// Where the signed-in customer's own review of a product stands, as the
+/// product page's `my_review_status` says.
+enum MyReviewStatus {
+  pending,
+  approved,
+  rejected;
+
+  /// Null for a guest, a customer who has not reviewed it, or a value this
+  /// app does not know.
+  static MyReviewStatus? maybe(Object? value) =>
+      values.where((status) => status.name == value).firstOrNull;
+}

@@ -135,6 +135,9 @@ class Order {
   final List<String> addressLines;
   final String? rejectionReason;
   final ServerDate? placedOn;
+
+  /// Delivered: each line may now be reviewed.
+  bool get isDelivered => status == 'delivered';
 }
 
 @immutable

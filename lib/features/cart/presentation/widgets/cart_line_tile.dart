@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/presentation/widgets/price_line.dart';
 import '../../../../core/presentation/widgets/quantity_stepper.dart';
 import '../../../../core/presentation/widgets/remote_image.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -97,13 +98,19 @@ class _Details extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 6,
             children: [
-              Text(
-                line.unitPrice.display,
+              UnitPriceText(
+                price: line.unitPrice,
+                unit: line.unit,
                 style: AppText.caption.copyWith(color: AppColors.plum, fontWeight: FontWeight.w700),
               ),
               // The line total only says something new once there is more
               // than one of an item.
-              if (line.quantity > 1) Text('· ${line.lineTotal.display}', style: AppText.micro),
+              Text(
+                [line.unit.quantity(line.quantity), if (line.quantity > 1) line.lineTotal.display].join(' · '),
+                style: AppText.micro,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ],
           ),
           const SizedBox(height: 9),
@@ -116,7 +123,7 @@ class _Details extends StatelessWidget {
           ),
           if (line.priceChanged && line.currentUnitPrice != null)
             _Flag(
-              'Price is now ${line.currentUnitPrice!.display}; the new price applies at checkout.',
+              'Price is now ${line.unit.price(line.currentUnitPrice!)}; the new price applies at checkout.',
               colour: AppColors.amberInk,
             ),
           if (!line.isAvailable)

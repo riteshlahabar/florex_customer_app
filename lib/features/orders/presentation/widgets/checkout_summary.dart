@@ -132,9 +132,12 @@ class _QuoteLine extends StatelessWidget {
                   Text(
                     [
                       if (line.variantName case final String variant) variant,
-                      'Qty ${line.quantity}',
+                      line.unit.quantity(line.quantity),
+                      line.unit.price(line.unitPrice),
                     ].join(' · '),
                     style: AppText.micro,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),

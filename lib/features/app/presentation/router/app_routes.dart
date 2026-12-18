@@ -31,6 +31,13 @@ abstract final class Routes {
   static const product = '/product';
   static String productOf(String slug) => '$product/$slug';
 
+  /// `/review/:slug?name=<product name>`: the review form for one product.
+  static const review = '/review';
+  static String reviewOf(String slug, {String? productName}) => Uri(
+        path: '$review/${Uri.encodeComponent(slug)}',
+        queryParameters: productName == null ? null : {'name': productName},
+      ).toString();
+
   /// `/shop?category=<slug>` keeps the listing on its tab while filtered.
   static String shopInCategory(String slug) => '$shop?category=$slug';
 
@@ -79,6 +86,7 @@ abstract final class RouteNames {
   static const search = 'search';
   static const offers = 'offers';
   static const product = 'product';
+  static const review = 'review';
   static const checkout = 'checkout';
   static const checkoutAddress = 'checkoutAddress';
   static const checkoutAddressForm = 'checkoutAddressForm';

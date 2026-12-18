@@ -113,7 +113,7 @@ class _ProductGridCardState extends ConsumerState<ProductGridCard> with ProductC
                   if (_product.price case final price?)
                     FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: PriceLine(price: price, compareAt: _product.mrp),
+                      child: PriceLine(price: price, compareAt: _product.mrp, unit: _product.unit),
                     )
                   else
                     Text('Price on request', style: AppText.micro),

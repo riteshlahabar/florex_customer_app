@@ -13,6 +13,7 @@ const _protectedPrefixes = <String>[
   Routes.orderPlaced,
   Routes.profile,
   Routes.addresses,
+  Routes.review,
 ];
 
 /// Sends a guest to sign-in when they reach a protected route, and nowhere

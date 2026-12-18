@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/json/json_reader.dart';
 import '../../../core/types/money.dart';
+import '../../../core/types/sale_unit.dart';
 
 @immutable
 class CartLine {
@@ -19,6 +20,7 @@ class CartLine {
     this.image,
     this.currentUnitPrice,
     this.isInStock = true,
+    this.unit = SaleUnit.piece,
   });
 
   factory CartLine.fromJson(Map<String, dynamic> json) {
@@ -41,6 +43,7 @@ class CartLine {
       // Owner decision: a missing is_in_stock means in stock (an older API does
       // not send it). Keep this default.
       isInStock: json.flagOr('is_in_stock', fallback: true),
+      unit: SaleUnit.from([variant, json]),
     );
   }
 
@@ -57,6 +60,9 @@ class CartLine {
   final Money lineTotal;
   final bool isAvailable;
   final bool isInStock;
+
+  /// The variant's unit; missing means a piece.
+  final SaleUnit unit;
 }
 
 /// A preview, not a bill: the server recalculates at placement.

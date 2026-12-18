@@ -110,7 +110,11 @@ class _VariantTile extends StatelessWidget {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  variant.isInStock ? (variant.price?.display ?? '—') : 'Out of Stock',
+                  switch (variant.price) {
+                    _ when !variant.isInStock => 'Out of Stock',
+                    final price? => variant.unit.price(price),
+                    null => '—',
+                  },
                   style: AppText.caption.copyWith(
                     color: variant.isInStock ? AppColors.plum : AppColors.danger,
                     fontWeight: FontWeight.w700,

@@ -115,12 +115,16 @@ class ProductReviews extends StatelessWidget {
     required this.rating,
     required this.reviews,
     required this.approvedCount,
+    this.action,
     super.key,
   });
 
   final Rating rating;
   final List<Review> reviews;
   final int approvedCount;
+
+  /// Shown under the reviews: "Write a review".
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -144,6 +148,10 @@ class ProductReviews extends StatelessWidget {
               RatingRow(rating: rating.average, ratingCount: rating.count, starSize: 11),
               const SizedBox(height: AppDimens.gapMd),
               for (final review in reviews) _ReviewRow(review: review),
+            ],
+            if (action case final Widget action) ...[
+              const SizedBox(height: AppDimens.gapMd),
+              action,
             ],
           ],
         ),

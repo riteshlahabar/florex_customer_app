@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/json/json_reader.dart';
 import '../../../core/types/money.dart';
+import '../../../core/types/sale_unit.dart';
 
 @immutable
 class Rating {
@@ -32,6 +33,7 @@ class ProductCard {
     this.discountPercent = 0,
     this.isFeatured = false,
     this.isInStock = true,
+    this.unit = SaleUnit.piece,
   });
 
   factory ProductCard.fromJson(Map<String, dynamic> json) => ProductCard(
@@ -48,6 +50,7 @@ class ProductCard {
         isAvailable: json.flag('is_available'),
         // Missing means in stock: an older API does not send it.
         isInStock: json.flagOr('is_in_stock', fallback: true),
+        unit: SaleUnit.from([json, json.objOrNull('variant')]),
       );
 
   final int id;
@@ -64,6 +67,9 @@ class ProductCard {
 
   /// False when every active variant is sold out: still listed, not buyable.
   final bool isInStock;
+
+  /// The unit [price] is for; missing means a piece.
+  final SaleUnit unit;
 
   /// Something can be added to a cart: available and in stock.
   bool get canBuy => isAvailable && isInStock;
