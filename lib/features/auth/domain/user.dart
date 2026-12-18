@@ -5,7 +5,7 @@ import '../../../core/types/server_date.dart';
 
 @immutable
 class User {
-  const User({required this.id, required this.email, this.name, this.phone, this.joinedOn});
+  const User({required this.id, required this.email, this.name, this.phone, this.joinedOn, this.avatarUrl});
 
   factory User.fromJson(Map<String, dynamic> json) => User(
     id: json.integer('id'),
@@ -13,6 +13,7 @@ class User {
     email: json.str('email'),
     phone: json.strOrNull('phone'),
     joinedOn: ServerDate.maybe(json['joined_on'], json['joined_on_iso']),
+    avatarUrl: json.strOrNull('avatar_url'),
   );
 
   final int id;
@@ -26,6 +27,9 @@ class User {
   final String? phone;
 
   final ServerDate? joinedOn;
+
+  /// The profile photo, an absolute URL; null when none is set.
+  final String? avatarUrl;
 
   /// What to greet them with when they have not given a name yet.
   String get displayName => switch (name?.trim()) {

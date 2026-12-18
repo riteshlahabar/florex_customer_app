@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/presentation/async_value_x.dart';
 import '../../../core/error/failure.dart';
 import '../../auth/presentation/session_view_model.dart';
 import 'wishlist_view_model.dart';
@@ -10,7 +11,7 @@ import 'wishlist_view_model.dart';
 /// to show until the customer signs in, and no request is made for them.
 final savedProductIdsProvider = Provider<Set<int>>((ref) {
   if (!ref.watch(isSignedInProvider)) return const {};
-  final loaded = ref.watch(wishlistViewModelProvider).value;
+  final loaded = ref.watch(wishlistViewModelProvider).currentValue;
   return {for (final product in loaded?.items ?? const []) product.id};
 });
 

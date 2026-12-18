@@ -27,6 +27,7 @@ class ProductVariant {
     this.discountPercent = 0,
     this.isDefault = false,
     this.isInStock = true,
+    this.imageUrls = const [],
   });
 
   factory ProductVariant.fromJson(Map<String, dynamic> json) => ProductVariant(
@@ -37,12 +38,27 @@ class ProductVariant {
         mrp: Money.maybe(json['mrp']),
         discountPercent: json.intOrNull('discount_percent') ?? 0,
         isDefault: json.flag('is_default'),
+        // Owner decision: a missing is_in_stock means in stock. Keep this default.
         isInStock: json.flagOr('is_in_stock', fallback: true),
+        imageUrls: _imageUrls(json),
       );
+
+  /// `images` in order (up to five); missing or malformed means none. An API
+  /// that sends only `image` (the first photo) still gives that one.
+  static List<String> _imageUrls(Map<String, dynamic> json) {
+    final listed = json['images'];
+    final urls = listed is List ? listed.whereType<String>().where((url) => url.isNotEmpty).toList(growable: false) : const <String>[];
+    if (urls.isNotEmpty) return urls;
+    final single = json.strOrNull('image');
+    return single == null || single.isEmpty ? const [] : [single];
+  }
 
   final int id;
   final String name;
   final String sku;
+
+  /// This variant's own photos, in order; empty when it has none.
+  final List<String> imageUrls;
   final Money? price;
   final Money? mrp;
   final int discountPercent;
@@ -90,6 +106,7 @@ class Product {
         discountPercent: json.intOrNull('discount_percent') ?? 0,
         rating: Rating.fromJson(json.objOrNull('rating')),
         isAvailable: json.flag('is_available'),
+        // Owner decision: a missing is_in_stock means in stock. Keep this default.
         isInStock: json.flagOr('is_in_stock', fallback: true),
       );
 
@@ -114,6 +131,14 @@ class Product {
 
   /// Whether [variant] (or, with none chosen, the product) is in stock.
   bool isInStockFor(ProductVariant? variant) => variant?.isInStock ?? isInStock;
+
+  /// The photos to show for [variant]: its own when it has any, else the
+  /// product's gallery.
+  List<ProductImage> galleryFor(ProductVariant? variant) {
+    final own = variant?.imageUrls ?? const <String>[];
+    if (own.isEmpty) return images;
+    return [for (final url in own) ProductImage(url: url, alt: '$name - ${variant!.name}')];
+  }
 
   ProductVariant? get defaultVariant =>
       variants.where((v) => v.isDefault).firstOrNull ?? variants.firstOrNull;

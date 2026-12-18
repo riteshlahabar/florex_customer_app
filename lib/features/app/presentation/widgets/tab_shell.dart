@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/presentation/widgets/phone_frame.dart';
 import 'app_nav_bar.dart';
+import 'drawer/app_drawer.dart';
 
 /// Wraps the five bottom-bar tabs.
 ///
@@ -18,6 +19,8 @@ class TabShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return PhoneFrame(
       child: Scaffold(
+        // The menu: every tab's FlorexAppBar finds this drawer and opens it.
+        drawer: const AppDrawer(),
         body: shell,
         bottomNavigationBar: AppNavBar(
           currentIndex: shell.currentIndex,

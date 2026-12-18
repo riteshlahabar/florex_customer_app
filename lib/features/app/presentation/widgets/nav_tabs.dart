@@ -13,7 +13,9 @@ enum NavTab {
   shop(icon: Icons.grid_view_outlined, label: 'Shop', route: Routes.shop),
   wishlist(icon: Icons.favorite_border, label: 'Wishlist', route: Routes.wishlist),
   cart(icon: Icons.shopping_bag_outlined, label: 'Cart', route: Routes.cart),
-  account(icon: Icons.person_outline, label: 'Account', route: Routes.account);
+  // "Current order" does not fit a 360px-wide phone's tab at a readable
+  // size, so the bar says "My order"; the screen itself is titled Current order.
+  currentOrder(icon: Icons.local_shipping_outlined, label: 'My order', route: Routes.currentOrder);
 
   const NavTab({required this.icon, required this.label, required this.route});
 

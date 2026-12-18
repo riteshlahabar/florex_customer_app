@@ -1,4 +1,5 @@
 import 'otp_challenge.dart';
+import 'profile_photo.dart';
 import 'sign_in_mode.dart';
 import 'user.dart';
 
@@ -38,4 +39,11 @@ abstract interface class ProfileRepository {
   /// Name and optional contact number. The email address is the identity and
   /// is deliberately not editable here.
   Future<User> update({required String name, String? phone});
+}
+
+/// The profile photo. Both calls answer with the updated customer.
+abstract interface class AvatarRepository {
+  Future<User> uploadAvatar(PickedPhoto photo);
+
+  Future<User> removeAvatar();
 }

@@ -18,11 +18,25 @@ abstract interface class CheckoutRepository {
 
 /// The customer's order history (account screens only).
 abstract interface class OrderHistoryRepository {
-  Future<Paged<OrderSummary>> list({int page = 1});
+  /// Newest first. [perPage] defaults to the server's page size (10, at most 60).
+  /// [scope] narrows to the orders still on their way; [search] matches the
+  /// order number on the server, across every order and not just one page.
+  Future<Paged<OrderSummary>> list({int page = 1, int? perPage, OrderListScope? scope, String? search});
   Future<Order> detail(String orderNumber);
   Future<OrderTracking> tracking(String orderNumber);
 
   /// Cancels the order, or once FLOREX has started on it files a request to -
   /// the returned order says which.
   Future<Order> cancel(String orderNumber, {String? reason});
+}
+
+/// Which orders `GET /orders?status=` returns.
+enum OrderListScope {
+  /// Still on their way: awaiting confirmation, confirmed, processing,
+  /// packed or dispatched (decided by the server).
+  active('active');
+
+  const OrderListScope(this.value);
+
+  final String value;
 }

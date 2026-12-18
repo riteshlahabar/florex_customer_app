@@ -63,3 +63,14 @@ final sessionViewModelProvider = AsyncNotifierProvider<SessionViewModel, User?>(
 
 /// Convenience for guards: true when a customer is signed in.
 final isSignedInProvider = Provider<bool>((ref) => ref.watch(sessionViewModelProvider).value != null);
+
+/// The signed-in customer's id, or null for a guest.
+///
+/// Every customer-scoped view-model (addresses, orders, wishlist,
+/// notifications, profile) watches this in `build`, so its data is dropped
+/// whenever the session changes - sign-out, expiry, or another account
+/// signing in on the same device. One customer never sees another's data.
+/// Only the id is selected, so a profile edit does not reload them all.
+final sessionKeyProvider = Provider<int?>(
+  (ref) => ref.watch(sessionViewModelProvider.select((session) => session.value?.id)),
+);

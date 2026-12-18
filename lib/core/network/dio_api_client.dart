@@ -3,10 +3,12 @@ import 'package:dio/dio.dart';
 import '../error/error_mapper.dart';
 import 'api_client.dart';
 import 'api_response.dart';
+import 'file_upload_client.dart';
 
-/// [ApiClient] over Dio. Headers, auth, the cart token and token refresh are
-/// interceptors added when the Dio instance is built (see `core_providers`).
-class DioApiClient implements ApiClient {
+/// [ApiClient] and [FileUploadClient] over Dio. Headers, auth, the cart token
+/// and token refresh are interceptors added when the Dio instance is built
+/// (see `core_providers`).
+class DioApiClient implements ApiClient, FileUploadClient {
   DioApiClient(this._dio, {this._mapper = const ErrorMapper()});
 
   final Dio _dio;
@@ -27,6 +29,24 @@ class DioApiClient implements ApiClient {
   @override
   Future<ApiResponse> delete(String path, {Map<String, dynamic>? query}) =>
       _send(() => _dio.delete<Object?>(path, queryParameters: query));
+
+  /// Dio sets the multipart content type and boundary itself for [FormData].
+  @override
+  Future<ApiResponse> upload(String path, {required String field, required List<int> bytes, required String filename}) =>
+      _send(() => _dio.post<Object?>(
+            path,
+            data: FormData.fromMap({
+              field: MultipartFile.fromBytes(bytes, filename: filename, contentType: _imageTypeOf(filename)),
+            }),
+          ));
+
+  /// The image type the file name says; null leaves it to the server to sniff.
+  static DioMediaType? _imageTypeOf(String filename) => switch (filename.split('.').last.toLowerCase()) {
+        'jpg' || 'jpeg' => DioMediaType('image', 'jpeg'),
+        'png' => DioMediaType('image', 'png'),
+        'webp' => DioMediaType('image', 'webp'),
+        _ => null,
+      };
 
   Future<ApiResponse> _send(Future<Response<Object?>> Function() request) async {
     try {

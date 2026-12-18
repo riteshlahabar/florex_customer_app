@@ -69,21 +69,21 @@ void main() {
     }
 
     expect(isSelected(NavTab.shop), isTrue, reason: 'a product belongs under Shop');
-    expect(isSelected(NavTab.account), isFalse);
+    expect(isSelected(NavTab.currentOrder), isFalse);
     expect(isSelected(NavTab.home), isFalse);
   });
 
   testWidgets('tapping a tab leaves the pushed screen for that tab', (tester) async {
     final router = await pump(tester);
 
-    await tester.tap(find.text(NavTab.account.label));
+    await tester.tap(find.text(NavTab.currentOrder.label));
     await tester.pumpAndSettle();
 
-    expect(find.text('account tab'), findsOneWidget);
+    expect(find.text('currentOrder tab'), findsOneWidget);
     expect(find.text('product roses'), findsNothing);
     expect(
       router.routerDelegate.currentConfiguration.uri.path,
-      NavTab.account.route,
+      NavTab.currentOrder.route,
       reason: 'the bar must go to the tab, not push it over the product',
     );
   });

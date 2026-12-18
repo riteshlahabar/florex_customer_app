@@ -38,7 +38,8 @@ class CartLine {
       priceChanged: json.flag('price_changed'),
       lineTotal: Money.fromJson(json.obj('line_total')),
       isAvailable: json.flag('is_available'),
-      // Missing means in stock: an older API does not send it.
+      // Owner decision: a missing is_in_stock means in stock (an older API does
+      // not send it). Keep this default.
       isInStock: json.flagOr('is_in_stock', fallback: true),
     );
   }

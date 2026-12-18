@@ -5,6 +5,7 @@ import '../../../core/error/failure.dart';
 import '../../../core/network/api_response.dart';
 import '../../../core/presentation/mutation.dart';
 import '../../../core/presentation/paged_notifier.dart';
+import '../../auth/presentation/session_view_model.dart';
 import '../../catalog/domain/product_card.dart';
 import '../data/wishlist_repository_impl.dart';
 import '../domain/wishlist_repository.dart';
@@ -13,6 +14,12 @@ final wishlistRepositoryProvider = Provider<WishlistRepository>((ref) => Wishlis
 
 /// The saved-products screen. Requires a signed-in customer.
 class WishlistViewModel extends PagedNotifier<ProductCard> {
+  @override
+  Future<PagedState<ProductCard>> build() {
+    ref.watch(sessionKeyProvider);
+    return super.build();
+  }
+
   @override
   Future<Paged<ProductCard>> fetchPage(int page) => ref.watch(wishlistRepositoryProvider).list(page: page);
 

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/di/core_providers.dart';
-import '../../../../core/presentation/widgets/panels.dart';
 import '../../../../core/presentation/widgets/remote_image.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimens.dart';
@@ -11,12 +10,11 @@ import '../../domain/home_section.dart';
 import 'home_link.dart';
 import 'rich_text_block.dart';
 
-/// The home sections whose whole content is in `config`: the CTA strip, the
-/// USP badges and a rich-text block.
+/// The home sections whose whole content is in `config`: the CTA strip and a
+/// rich-text block. (`usp_badges` is recognised and deliberately left out.)
 ///
 /// The keys are the ones admin writes (`HomeSectionFields`): `text`,
-/// `button_label`, `button_link`, `background_image`; `badges` as a list of
-/// `{icon, label, text}`; `body` as already-sanitised HTML.
+/// `button_label`, `button_link`, `background_image`; `body` as already-sanitised HTML.
 class HomeConfigSection extends ConsumerWidget {
   const HomeConfigSection({required this.section, super.key});
 
@@ -25,7 +23,10 @@ class HomeConfigSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => switch (section.type) {
     'cta_strip' => _CtaStrip(section: section, apiBaseUrl: ref.watch(appConfigProvider).apiBaseUrl),
-    'usp_badges' => _UspBadges(section: section),
+    // The benefit lines (curated flowers, advance booking, Nashik delivery,
+    // secure checkout) are not shown in the app by the owner's decision, even
+    // when admin keeps the section switched on for the website.
+    'usp_badges' => const SizedBox.shrink(),
     'rich_text' => _RichText(section: section),
     _ => const SizedBox.shrink(),
   };
@@ -91,42 +92,6 @@ class _CtaStrip extends StatelessWidget {
               ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _UspBadges extends StatelessWidget {
-  const _UspBadges({required this.section});
-
-  final ConfigSection section;
-
-  static const _icons = <String, IconData>{
-    'flower': Icons.local_florist_outlined,
-    'clock': Icons.schedule_outlined,
-    'pin': Icons.location_on_outlined,
-    'lock': Icons.lock_outline,
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final badges = (section.config['badges'] as List?) ?? const [];
-    if (badges.isEmpty) return const SizedBox.shrink();
-
-    return Padding(
-      padding: const EdgeInsets.only(top: AppDimens.gapXl, bottom: AppDimens.gapLg),
-      child: Column(
-        children: [
-          for (final badge in badges.whereType<Map>())
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppDimens.gapSm),
-              child: PromiseStrip(
-                icon: _icons[badge['icon']] ?? Icons.local_florist_outlined,
-                title: '${badge['label'] ?? ''}',
-                message: '${badge['text'] ?? ''}',
-              ),
-            ),
-        ],
       ),
     );
   }

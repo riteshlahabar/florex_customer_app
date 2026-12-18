@@ -1,0 +1,6 @@
+# Copy to android/key.properties (gitignored) and fill in real values.
+# storeFile is resolved relative to android/app/.
+storeFile=../florex-upload.jks
+storePassword=CHANGE_ME
+keyAlias=florex-upload
+keyPassword=CHANGE_ME

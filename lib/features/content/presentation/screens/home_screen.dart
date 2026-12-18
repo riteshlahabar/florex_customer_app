@@ -17,14 +17,15 @@ import '../widgets/home_faq_section.dart';
 import '../widgets/home_hero_section.dart';
 import '../widgets/home_product_section.dart';
 import '../widgets/home_testimonials.dart';
-import '../widgets/location_bar.dart';
 
 /// The home screen, built from the sections admin has configured.
 ///
 /// Nothing here is hard-coded copy: the hero, the categories, the product
-/// grids and the promise strips are all `HomeSection`s from
+/// grids and the CTA strip are all `HomeSection`s from
 /// `GET /content/home`. A section type this build does not know is skipped,
-/// so a newer admin section never breaks an older app.
+/// so a newer admin section never breaks an older app. The `usp_badges`
+/// section (the four benefit lines) is deliberately not drawn - see
+/// `HomeConfigSection`.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -47,11 +48,6 @@ class HomeScreen extends ConsumerWidget {
             badge: cartCount,
             onPressed: () => context.goTo(Routes.cart),
           ),
-          ToolButton(
-            icon: Icons.person_outline,
-            tooltip: 'Account',
-            onPressed: () => context.goTo(Routes.account),
-          ),
         ],
       ),
       body: RefreshIndicator(
@@ -59,11 +55,10 @@ class HomeScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.only(bottom: AppDimens.gapXl),
           children: [
-            const LocationBar(),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppDimens.gutter,
-                0,
+                AppDimens.gapLg,
                 AppDimens.gutter,
                 AppDimens.gapLg,
               ),

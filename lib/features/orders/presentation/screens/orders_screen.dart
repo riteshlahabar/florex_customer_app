@@ -16,27 +16,20 @@ import '../../domain/order.dart';
 import '../order_view_models.dart';
 import '../widgets/order_card.dart';
 
-/// "My Orders": the customer's order history, newest first.
+/// "Order history": every order the customer has placed, newest first.
 ///
-/// The search box filters the orders already loaded by reference - the API
-/// paginates history rather than searching it, so this narrows what is on
-/// screen rather than pretending to query the server.
-class OrdersScreen extends ConsumerStatefulWidget {
+/// The search box searches every order by its number on the server (`?q=`),
+/// not only the pages already loaded; the view-model debounces the typing.
+class OrdersScreen extends ConsumerWidget {
   const OrdersScreen({super.key});
 
   @override
-  ConsumerState<OrdersScreen> createState() => _OrdersScreenState();
-}
-
-class _OrdersScreenState extends ConsumerState<OrdersScreen> {
-  String _filter = '';
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final orders = ref.watch(ordersListViewModelProvider);
+    final term = ref.watch(orderSearchViewModelProvider);
 
     return Scaffold(
-      appBar: const FlorexTitleBar(title: 'My Orders'),
+      appBar: const FlorexTitleBar(title: 'Order history'),
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(ordersListViewModelProvider),
         child: ListView(
@@ -46,7 +39,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
             const SizedBox(height: AppDimens.gapLg),
             SearchField(
               hint: 'Search by order reference',
-              onChanged: (value) => setState(() => _filter = value.trim().toUpperCase()),
+              onChanged: ref.read(orderSearchViewModelProvider.notifier).search,
             ),
             const SizedBox(height: AppDimens.gapLg),
             PagedGrid<OrderSummary>(
@@ -62,18 +55,21 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                       '${page.meta.total} ${page.meta.total == 1 ? 'ORDER' : 'ORDERS'}',
                 ),
               ),
-              itemBuilder: (_, order) => _filter.isEmpty ||
-                      order.orderNumber.toUpperCase().contains(_filter)
-                  ? OrderCard(order: order)
-                  : const SizedBox.shrink(),
-              emptyState: EmptyBlock(
-                icon: Icons.receipt_long_outlined,
-                title: 'No orders yet',
-                message: 'When you order flowers they will appear here, with their '
-                    'delivery date and payment status.',
-                actionLabel: 'Explore flowers',
-                onAction: () => context.go(Routes.shop),
-              ),
+              itemBuilder: (_, order) => OrderCard(order: order),
+              emptyState: term.isNotEmpty
+                  ? EmptyBlock(
+                      icon: Icons.search_off,
+                      title: 'No matching order',
+                      message: 'No order number matches "$term". Check the reference and try again.',
+                    )
+                  : EmptyBlock(
+                      icon: Icons.receipt_long_outlined,
+                      title: 'No orders yet',
+                      message: 'When you order flowers they will appear here, with their '
+                          'delivery date and payment status.',
+                      actionLabel: 'Explore flowers',
+                      onAction: () => context.go(Routes.shop),
+                    ),
             ),
           ],
         ),
@@ -92,7 +88,7 @@ class _OrdersHero extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('YOUR FLOREX ACCOUNT', style: AppText.kickerSmall.copyWith(color: AppColors.accent)),
+            Text('YOUR FLOREX ORDERS', style: AppText.kickerSmall.copyWith(color: AppColors.accent)),
             const SizedBox(height: AppDimens.gapSm),
             Text('Every order,\nall in one place.', style: AppText.h2),
             const SizedBox(height: AppDimens.gapSm),

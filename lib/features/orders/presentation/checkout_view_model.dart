@@ -9,6 +9,7 @@ import '../domain/checkout_details.dart';
 import '../domain/order.dart';
 import '../domain/order_parts.dart';
 import '../domain/payment_method.dart';
+import 'current_orders_view_model.dart';
 import 'order_providers.dart';
 
 enum CheckoutStep { editing, quoting, quoted, placing, awaitingPayment, done }
@@ -121,9 +122,10 @@ class CheckoutViewModel extends Notifier<CheckoutState> {
       final order = await ref
           .read(checkoutRepositoryProvider)
           .place(details, expectedTotalPaise: quote.expectedTotalPaise, paymentMethod: method);
-      // The server empties the cart with a cash order and keeps it for an
-      // online one until it is paid, so the app asks rather than assumes.
+      // The server empties the cart once an order is placed, cash or online,
+      // so the cart is reloaded rather than cleared locally.
       ref.invalidate(cartViewModelProvider);
+      ref.invalidate(currentOrdersViewModelProvider);
       if (method.isCod) {
         state = state.copyWith(step: CheckoutStep.done, order: order);
         return;

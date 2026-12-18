@@ -14,7 +14,7 @@ import '../quick_add.dart';
 /// A guest who taps the heart is sent to sign-in rather than shown an error.
 mixin ProductCardActions {
   Future<bool> addToCart(BuildContext context, WidgetRef ref, String slug, String name) async {
-    final failure = await ref.read(quickAddToCartProvider)(slug);
+    final failure = await ref.read(quickAddViewModelProvider.notifier).add(slug);
     if (!context.mounted) return false;
     return reportMutation(context, failure, successMessage: '$name added to cart');
   }

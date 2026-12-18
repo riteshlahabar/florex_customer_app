@@ -24,6 +24,16 @@ flutter analyze
 flutter test
 ```
 
+## Release build
+
+```
+.\tool\build_release.ps1 -ApiBaseUrl https://<host>/api/v1 -AppVersion 1.0.0
+```
+
+Always obfuscated, with symbols in `build/symbols`. Signing needs
+`android/key.properties` (copy `android/key.properties.example`); see
+ARCHITECTURE.md -> Android build.
+
 ## Screens
 
 Every screen in `Florex Mobile App Design/` is built, wired to its view-model and the

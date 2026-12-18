@@ -30,7 +30,9 @@ class AsyncView<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) => value.when(
         skipLoadingOnRefresh: true,
-        skipLoadingOnReload: true,
+        // A reload means a dependency changed - above all the session. The
+        // previous data may be another customer's, so show the spinner, not it.
+        skipLoadingOnReload: false,
         loading: () => skeleton ?? const LoadingBlock(),
         error: (error, _) => FailureBlock(
           failure: const ErrorMapper().map(error),

@@ -16,6 +16,10 @@ abstract final class Routes {
   static const shop = '/shop';
   static const wishlist = '/wishlist';
   static const cart = '/cart';
+  static const currentOrder = '/current-order';
+
+  /// The old Account tab. Kept as a path so an old link still lands, on the
+  /// profile (see the redirect in app_router.dart).
   static const account = '/account';
 
   // Catalog.
@@ -46,7 +50,7 @@ abstract final class Routes {
   static const orders = '/orders';
   static String orderOf(String number) => '$orders/$number';
 
-  // Account.
+  // Profile and the drawer's screens (paths kept under /account for old links).
   static const profile = '/account/profile';
   static const addresses = '/account/addresses';
   static const addressNew = '/account/addresses/new';
@@ -70,7 +74,7 @@ abstract final class RouteNames {
   static const shop = 'shop';
   static const wishlist = 'wishlist';
   static const cart = 'cart';
-  static const account = 'account';
+  static const currentOrder = 'currentOrder';
   static const categories = 'categories';
   static const search = 'search';
   static const offers = 'offers';

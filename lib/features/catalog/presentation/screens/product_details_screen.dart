@@ -159,7 +159,9 @@ class _Body extends StatelessWidget {
         Breadcrumb(['Home', 'Shop', _product.name]),
         const SizedBox(height: 13),
         ProductGallery(
-          images: _product.images,
+          // A new variant starts its gallery from the first photo.
+          key: ValueKey(selected?.id),
+          images: _product.galleryFor(selected),
           name: _product.name,
           tag: discount > 0 ? '$discount% off' : null,
         ),

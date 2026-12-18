@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/core_providers.dart';
 import '../../../core/error/failure.dart';
+import '../../../core/presentation/async_value_x.dart';
 import '../../../core/presentation/mutation.dart';
+import '../../auth/presentation/session_view_model.dart';
 import '../../delivery/domain/delivery_models.dart';
 import '../../delivery/presentation/delivery_providers.dart';
 import '../data/address_repository_impl.dart';
@@ -17,7 +19,12 @@ class AddressesViewModel extends AsyncNotifier<List<Address>> {
   AddressRepository get _repo => ref.read(addressRepositoryProvider);
 
   @override
-  Future<List<Address>> build() => ref.watch(addressRepositoryProvider).list();
+  Future<List<Address>> build() {
+    // A new session (sign-out, another account) drops the old address book,
+    // and [defaultAddressProvider] with it.
+    ref.watch(sessionKeyProvider);
+    return ref.watch(addressRepositoryProvider).list();
+  }
 
   Future<Failure?> create(AddressInput input) => _write(() => _repo.create(input));
 
@@ -48,6 +55,6 @@ final addressesViewModelProvider = AsyncNotifierProvider<AddressesViewModel, Lis
 
 /// The default address, to prefill checkout.
 final defaultAddressProvider = Provider<Address?>((ref) {
-  final addresses = ref.watch(addressesViewModelProvider).value ?? const [];
+  final addresses = ref.watch(addressesViewModelProvider).currentValue ?? const [];
   return addresses.where((a) => a.isDefault).firstOrNull ?? addresses.firstOrNull;
 });

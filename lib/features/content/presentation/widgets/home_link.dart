@@ -32,7 +32,8 @@ String resolveContentLink(String? link) {
     'cart' => Routes.cart,
     'wishlist' => Routes.wishlist,
     'orders' => Routes.orders,
-    'account' => Routes.account,
+    'account' || 'profile' => Routes.profile,
+    'current-order' => Routes.currentOrder,
     _ => Routes.shop,
   };
 }

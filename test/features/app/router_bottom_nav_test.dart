@@ -105,18 +105,28 @@ void main() {
     return tester.widget<Semantics>(finder).properties.label ?? '';
   }
 
-  void expectBarOn(WidgetTester tester, NavTab tab, String location) {
+  void expectBarOn(WidgetTester tester, NavTab? tab, String location) {
     expect(
       find.byType(NavScaffold),
       findsOneWidget,
       reason: '$location has no bottom bar',
     );
 
+    if (tab == null) {
+      // A drawer screen belongs to no tab, so the bar lights none.
+      final lit = find.descendant(
+        of: find.byType(FlorexBottomNav),
+        matching: find.byWidgetPredicate((widget) => widget is Semantics && widget.properties.selected == true),
+      );
+      expect(lit, findsNothing, reason: '$location should light no tab');
+      return;
+    }
     expect(litTab(tester), tab.label, reason: '$location should keep ${tab.label} lit');
   }
 
-  /// Every screen pushed over the tabs, and the tab it belongs under.
-  const pushed = <String, NavTab>{
+  /// Every screen pushed over the tabs, and the tab it belongs under (null:
+  /// a drawer screen, under none).
+  const pushed = <String, NavTab?>{
     '/categories': NavTab.shop,
     '/search': NavTab.shop,
     '/offers': NavTab.shop,
@@ -126,18 +136,18 @@ void main() {
     '/checkout/schedule': NavTab.cart,
     '/checkout/payment': NavTab.cart,
     '/order-placed/FX10248': NavTab.cart,
-    '/orders': NavTab.account,
-    '/orders/FX10248': NavTab.account,
-    '/account/profile': NavTab.account,
-    '/account/addresses': NavTab.account,
-    '/account/addresses/new': NavTab.account,
-    '/account/notifications': NavTab.account,
-    '/account/help': NavTab.account,
-    '/page/about': NavTab.account,
+    '/orders': NavTab.currentOrder,
+    '/orders/FX10248': NavTab.currentOrder,
+    '/account/profile': null,
+    '/account/addresses': null,
+    '/account/addresses/new': null,
+    '/account/notifications': null,
+    '/account/help': null,
+    '/page/about': null,
   };
 
   for (final entry in pushed.entries) {
-    testWidgets('${entry.key} has the bar, under ${entry.value.label}', (tester) async {
+    testWidgets('${entry.key} has the bar, under ${entry.value?.label ?? 'no tab'}', (tester) async {
       await openAt(tester, entry.key);
       expectBarOn(tester, entry.value, entry.key);
       await drainKeepAliveTimers(tester);

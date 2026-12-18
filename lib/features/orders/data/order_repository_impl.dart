@@ -33,8 +33,14 @@ class OrderRepositoryImpl implements CheckoutRepository, OrderHistoryRepository 
       );
 
   @override
-  Future<Paged<OrderSummary>> list({int page = 1}) async {
-    final response = await _api.get('/orders', query: {'page': page});
+  Future<Paged<OrderSummary>> list({int page = 1, int? perPage, OrderListScope? scope, String? search}) async {
+    final term = search?.trim();
+    final response = await _api.get('/orders', query: {
+      'page': page,
+      'per_page': ?perPage,
+      'status': ?scope?.value,
+      if (term != null && term.isNotEmpty) 'q': term,
+    });
     return Paged(
       items: response.objects.map(OrderSummary.fromJson).toList(growable: false),
       meta: PageMeta.fromMeta(response.meta),

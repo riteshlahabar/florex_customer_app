@@ -3,6 +3,7 @@ import 'package:customer_florex_app/core/network/api_response.dart';
 
 import 'fake_adapter.dart';
 import 'fixtures.dart';
+import 'screen_api_orders.dart';
 
 /// Answers every screen with full, deliberately long but realistic content, so
 /// a layout test sees wrapped names, both prices and every optional line.
@@ -215,8 +216,20 @@ class ScreenApi implements ApiClient {
     'is_default': true,
   };
 
+  /// Every path read, in order.
+  final List<String> gets = [];
+
   @override
-  Future<ApiResponse> get(String path, {Map<String, dynamic>? query}) async => switch (path) {
+  Future<ApiResponse> get(String path, {Map<String, dynamic>? query}) async {
+    gets.add(path);
+    queries.add(query);
+    return _answer(path, query);
+  }
+
+  /// The query of each read, in the same order as [gets].
+  final List<Map<String, dynamic>?> queries = [];
+
+  ApiResponse _answer(String path, Map<String, dynamic>? query) => switch (path) {
         '/me' => ok({...userJson(), 'name': 'Priya Deshmukh', 'phone': '9876543210', 'joined_on': '01-04-2026'}),
         '/cart' => ok(_cart),
         '/categories' => ok(_categories),
@@ -239,7 +252,7 @@ class ScreenApi implements ApiClient {
               {'slot_id': i, 'label': label, 'date': '24-12-2026', 'remaining': 4, 'is_available': i < 2},
           ]),
         '/addresses' => ok([address]),
-        '/orders' => ok([_order], _page),
+        '/orders' => orderListAnswer(_order, query, _page),
         '/notifications' => ok([
             {
               'id': 'a',
@@ -253,15 +266,7 @@ class ScreenApi implements ApiClient {
         _ when path.startsWith('/content/pages/') => ok({'slug': 'about', 'title': 'About', 'body': '<p>FLOREX.</p>'}),
         _ when path.startsWith('/orders/') => ok({
             'order': _order,
-            'timeline': [
-              for (final label in ['Order placed', 'Awaiting confirmation'])
-                {
-                  'status': 'placed',
-                  'status_label': label,
-                  'at': '12-12-2026 10:30',
-                  'note': 'Cash on delivery order placed, awaiting FLOREX approval.',
-                },
-            ],
+            'timeline': orderTimeline,
           }),
         _ => ok(const <String, dynamic>{}),
       };

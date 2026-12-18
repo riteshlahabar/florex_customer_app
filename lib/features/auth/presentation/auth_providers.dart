@@ -4,8 +4,11 @@ import '../../../core/di/core_providers.dart';
 import '../../cart/presentation/cart_providers.dart';
 import '../../notifications/presentation/notification_providers.dart';
 import '../data/auth_repository_impl.dart';
+import '../data/avatar_repository_impl.dart';
+import '../data/image_picker_photo_picker.dart';
 import '../domain/auth_repository.dart';
 import '../domain/post_sign_in.dart';
+import '../domain/profile_photo.dart';
 
 final _authRepositoryImplProvider = Provider<AuthRepositoryImpl>(
   (ref) => AuthRepositoryImpl(
@@ -18,6 +21,12 @@ final _authRepositoryImplProvider = Provider<AuthRepositoryImpl>(
 final authRepositoryProvider = Provider<AuthRepository>((ref) => ref.watch(_authRepositoryImplProvider));
 
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) => ref.watch(_authRepositoryImplProvider));
+
+final avatarRepositoryProvider = Provider<AvatarRepository>(
+  (ref) => AvatarRepositoryImpl(api: ref.watch(apiClientProvider), uploads: ref.watch(fileUploadClientProvider)),
+);
+
+final photoPickerProvider = Provider<PhotoPicker>((ref) => ImagePickerPhotoPicker());
 
 /*
  | There is no auth SDK provider any more, and no local sign-in bypass.

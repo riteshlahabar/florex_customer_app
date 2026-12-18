@@ -18,6 +18,7 @@ import '../../../app/presentation/router/app_routes.dart';
 import '../../../app/presentation/router/navigation.dart';
 import '../../../delivery/presentation/delivery_providers.dart';
 import '../../domain/cart.dart';
+import '../cart_line_view_model.dart';
 import '../cart_view_model.dart';
 import '../widgets/cart_line_tile.dart';
 import '../widgets/cart_summary.dart';
@@ -27,35 +28,23 @@ import '../widgets/coupon_row.dart';
 ///
 /// Totals are a preview the server produced; the real bill is quoted again at
 /// placement. An unavailable line blocks checkout rather than failing later.
-class CartScreen extends ConsumerStatefulWidget {
+class CartScreen extends ConsumerWidget {
   const CartScreen({super.key});
 
-  @override
-  ConsumerState<CartScreen> createState() => _CartScreenState();
-}
-
-class _CartScreenState extends ConsumerState<CartScreen> {
-  int? _busyLineId;
-
-  Future<void> _setQuantity(int lineId, int quantity) async {
-    setState(() => _busyLineId = lineId);
-    final failure = await ref.read(cartViewModelProvider.notifier).setQuantity(lineId, quantity);
-    if (!mounted) return;
-    setState(() => _busyLineId = null);
-    reportMutation(context, failure);
+  Future<void> _setQuantity(BuildContext context, WidgetRef ref, int lineId, int quantity) async {
+    final failure = await ref.read(cartLineEditViewModelProvider.notifier).setQuantity(lineId, quantity);
+    if (context.mounted) reportMutation(context, failure);
   }
 
-  Future<void> _remove(int lineId) async {
-    setState(() => _busyLineId = lineId);
-    final failure = await ref.read(cartViewModelProvider.notifier).remove(lineId);
-    if (!mounted) return;
-    setState(() => _busyLineId = null);
-    reportMutation(context, failure, successMessage: 'Removed from cart');
+  Future<void> _remove(BuildContext context, WidgetRef ref, int lineId) async {
+    final failure = await ref.read(cartLineEditViewModelProvider.notifier).remove(lineId);
+    if (context.mounted) reportMutation(context, failure, successMessage: 'Removed from cart');
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final cart = ref.watch(cartViewModelProvider);
+    final busyLineId = ref.watch(cartLineEditViewModelProvider);
     final hasDeliveryQuote = ref.watch(pincodeCheckViewModelProvider)?.isServiceable ?? false;
 
     return Scaffold(
@@ -66,11 +55,6 @@ class _CartScreenState extends ConsumerState<CartScreen> {
             icon: Icons.favorite_border,
             tooltip: 'Wishlist',
             onPressed: () => context.goTo(Routes.wishlist),
-          ),
-          ToolButton(
-            icon: Icons.person_outline,
-            tooltip: 'Account',
-            onPressed: () => context.goTo(Routes.account),
           ),
         ],
       ),
@@ -96,9 +80,9 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                   : _CartBody(
                       cart: data,
                       hasDeliveryQuote: hasDeliveryQuote,
-                      busyLineId: _busyLineId,
-                      onQuantityChanged: _setQuantity,
-                      onRemove: _remove,
+                      busyLineId: busyLineId,
+                      onQuantityChanged: (lineId, quantity) => _setQuantity(context, ref, lineId, quantity),
+                      onRemove: (lineId) => _remove(context, ref, lineId),
                     ),
             ),
           ],

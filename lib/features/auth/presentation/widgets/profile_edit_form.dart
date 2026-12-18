@@ -27,7 +27,6 @@ class ProfileEditForm extends StatelessWidget {
     required this.nameError,
     required this.phoneError,
     required this.onSave,
-    required this.onCancel,
     super.key,
   });
 
@@ -44,7 +43,6 @@ class ProfileEditForm extends StatelessWidget {
   final String? nameError;
   final String? phoneError;
   final VoidCallback onSave;
-  final VoidCallback onCancel;
 
   @override
   Widget build(BuildContext context) => FlorexCard(
@@ -65,6 +63,7 @@ class ProfileEditForm extends StatelessWidget {
             autofillHints: const [AutofillHints.name],
             validator: (value) => value.length < 2 ? 'Please enter your full name.' : null,
           ),
+          _ReadOnlyEmail(email: email),
           FlorexField(
             label: 'Mobile number',
             controller: phone,
@@ -78,20 +77,8 @@ class ProfileEditForm extends StatelessWidget {
                 ? null
                 : 'Please enter a valid 10-digit Indian mobile number.',
           ),
-          _ReadOnlyEmail(email: email),
           const SizedBox(height: AppDimens.gapMd),
-          Row(
-            children: [
-              Expanded(
-                child: PrimaryButton(label: 'Save changes', height: 45, isBusy: isSaving, onPressed: onSave),
-              ),
-              const SizedBox(width: 9),
-              SizedBox(
-                width: 110,
-                child: SecondaryButton(label: 'Cancel', height: 45, onPressed: onCancel),
-              ),
-            ],
-          ),
+          PrimaryButton(label: 'Update profile', icon: Icons.check, isBusy: isSaving, onPressed: isSaving ? null : onSave),
         ],
       ),
     ),

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/error/failure.dart';
+import '../../../../core/presentation/async_value_x.dart';
 import '../../../../core/presentation/widgets/checkout_hero.dart';
 import '../../../../core/presentation/widgets/florex_app_bar.dart';
 import '../../../../core/presentation/widgets/florex_buttons.dart';
@@ -15,6 +16,7 @@ import '../../../../core/presentation/widgets/toast.dart';
 import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../domain/address.dart';
+import '../address_form_view_model.dart';
 import '../addresses_view_model.dart';
 import '../widgets/default_address_toggle.dart';
 import '../widgets/standard_address_fields.dart';
@@ -41,10 +43,10 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
   final _phone = TextEditingController();
   final _place = StandardAddressControllers();
 
+  // Purely visual form state; the save's busy flag and failure live in
+  // [AddressFormViewModel].
   bool _isDefault = false;
-  bool _isSaving = false;
   bool _isPrefilled = false;
-  Failure? _failure;
 
   bool get _isEditing => widget.addressId != null;
 
@@ -76,12 +78,10 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
     _place.fillPlace(districtName: place.district, stateName: place.state);
   }
 
-  String? _fieldError(String field) =>
-      _failure is ValidationFailure ? (_failure! as ValidationFailure).firstErrorFor(field) : null;
-
   Future<void> _save() async {
-    if (_failure != null) {
-      setState(() => _failure = null);
+    final viewModel = ref.read(addressFormViewModelProvider.notifier);
+    if (ref.read(addressFormViewModelProvider).failure != null) {
+      viewModel.clearFailure();
       // The fields must let go of the server's last messages before they validate.
       await WidgetsBinding.instance.endOfFrame;
       if (!mounted) return;
@@ -102,16 +102,8 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
       isDefault: _isDefault,
     );
 
-    setState(() => _isSaving = true);
-    final notifier = ref.read(addressesViewModelProvider.notifier);
-    final failure = widget.addressId == null
-        ? await notifier.create(input)
-        : await notifier.edit(widget.addressId!, input);
+    final failure = await viewModel.save(input, addressId: widget.addressId);
     if (!mounted) return;
-    setState(() {
-      _isSaving = false;
-      _failure = failure;
-    });
 
     if (failure == null) {
       showToast(context, _isEditing ? 'Address updated' : 'Address saved');
@@ -127,10 +119,11 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final saving = ref.watch(addressFormViewModelProvider);
     if (_isEditing) {
       final existing = ref
           .watch(addressesViewModelProvider)
-          .value
+          .currentValue
           ?.where((a) => a.id == widget.addressId)
           .firstOrNull;
       if (existing != null) _prefill(existing);
@@ -162,16 +155,14 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
                 children: [
                   Text('Address information', style: AppText.h4),
                   const SizedBox(height: 14),
-                  if (NoticeStrip.forFailure(
-                    _failure is ValidationFailure ? null : _failure,
-                  ) case final Widget notice)
+                  if (NoticeStrip.forFailure(saving.formFailure) case final Widget notice)
                     notice,
                   FlorexField(
                     label: 'Recipient name',
                     controller: _name,
                     isRequired: true,
                     hint: 'Enter full name',
-                    serverError: _fieldError('recipient_name'),
+                    serverError: saving.errorFor('recipient_name'),
                     textInputAction: TextInputAction.next,
                     autofillHints: const [AutofillHints.name],
                     validator: (value) =>
@@ -186,7 +177,7 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
                     maxLength: 10,
                     inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                     autofillHints: const [AutofillHints.telephoneNumber],
-                    serverError: _fieldError('recipient_phone'),
+                    serverError: saving.errorFor('recipient_phone'),
                     textInputAction: TextInputAction.next,
                     validator: (value) => RegExp(r'^[6-9]\d{9}$').hasMatch(value)
                         ? null
@@ -194,14 +185,14 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
                   ),
                   StandardAddressFields(
                     controllers: _place,
-                    errorFor: _fieldError,
+                    errorFor: saving.errorFor,
                     onPincodeComplete: _fillPlace,
                   ),
                   FlorexField(
                     label: 'Label (optional)',
                     controller: _label,
                     hint: 'Home, Work, Mum\'s place',
-                    serverError: _fieldError('label'),
+                    serverError: saving.errorFor('label'),
                   ),
                   DefaultAddressToggle(
                     value: _isDefault,
@@ -214,7 +205,7 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
                         child: PrimaryButton(
                           label: _isEditing ? 'Update address' : 'Save address',
                           height: 45,
-                          isBusy: _isSaving,
+                          isBusy: saving.isSaving,
                           onPressed: _save,
                         ),
                       ),

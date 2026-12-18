@@ -18,8 +18,9 @@ import 'nav_tabs.dart';
 class NavScaffold extends StatelessWidget {
   const NavScaffold({required this.tab, required this.child, super.key});
 
-  /// The tab drawn active while this screen is on display.
-  final NavTab tab;
+  /// The tab drawn active while this screen is on display; null for the
+  /// drawer's screens (profile, addresses, help...), which belong to no tab.
+  final NavTab? tab;
 
   final Widget child;
 
@@ -41,7 +42,7 @@ class NavScaffold extends StatelessWidget {
          */
         body: child,
         bottomNavigationBar: AppNavBar(
-          currentIndex: tab.index,
+          currentIndex: tab?.index ?? -1,
           onSelect: (index) => context.go(NavTab.values[index].route),
         ),
       ),

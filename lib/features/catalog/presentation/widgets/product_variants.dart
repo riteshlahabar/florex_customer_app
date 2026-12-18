@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/presentation/widgets/equal_height_grid.dart';
+import '../../../../core/presentation/widgets/remote_image.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -79,6 +80,17 @@ class _VariantTile extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              if (variant.imageUrls.firstOrNull case final String photo) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: RemoteImage(url: photo, semanticLabel: variant.name),
+                  ),
+                ),
+                const SizedBox(height: 4),
+              ],
               Expanded(
                 child: Center(
                   child: Text(

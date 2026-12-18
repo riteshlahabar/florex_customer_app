@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_dimens.dart';
 import '../../theme/app_text_styles.dart';
+import 'app_menu_button.dart';
 import 'florex_logo.dart';
 
-/// The header used by the browsing screens: the wordmark on the left, round
-/// tool buttons on the right, a hairline underneath.
+/// The header used by the browsing screens: the menu button (where the app
+/// drawer is reachable), the wordmark, round tool buttons on the right, a
+/// hairline underneath.
 class FlorexAppBar extends StatelessWidget implements PreferredSizeWidget {
   const FlorexAppBar({this.actions = const [], this.onLogoTap, super.key});
 
@@ -17,35 +19,42 @@ class FlorexAppBar extends StatelessWidget implements PreferredSizeWidget {
   Size get preferredSize => const Size.fromHeight(70);
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-        decoration: const BoxDecoration(
-          color: AppColors.paper,
-          border: Border(bottom: AppDimens.hairline),
-        ),
-        child: SafeArea(
-          bottom: false,
-          child: SizedBox(
-            height: 70,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppDimens.gutter),
-              child: Row(
-                children: [
-                  InkWell(
-                    onTap: onLogoTap,
-                    child: const FlorexLogo(),
+  Widget build(BuildContext context) {
+    final hasMenu = AppMenuButton.drawerScaffoldOf(context) != null;
+
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AppColors.paper,
+        border: Border(bottom: AppDimens.hairline),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: SizedBox(
+          height: 70,
+          child: Padding(
+            // The menu icon carries its own padding, so the gutter shrinks to
+            // keep the icon's glyph on the page margin.
+            padding: EdgeInsets.only(left: hasMenu ? 6 : AppDimens.gutter, right: AppDimens.gutter),
+            child: Row(
+              children: [
+                if (hasMenu) const AppMenuButton(),
+                InkWell(
+                  onTap: onLogoTap,
+                  child: const FlorexLogo(),
+                ),
+                const Spacer(),
+                for (final action in actions)
+                  Padding(
+                    padding: const EdgeInsets.only(left: AppDimens.gapSm),
+                    child: action,
                   ),
-                  const Spacer(),
-                  for (final action in actions)
-                    Padding(
-                      padding: const EdgeInsets.only(left: AppDimens.gapSm),
-                      child: action,
-                    ),
-                ],
-              ),
+              ],
             ),
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 /// The header used by the task screens (cart, checkout, address form): a back
@@ -89,7 +98,9 @@ class FlorexTitleBar extends StatelessWidget implements PreferredSizeWidget {
                   color: AppColors.plum,
                 )
               else
-                const SizedBox(width: AppDimens.gutter),
+                AppMenuButton.drawerScaffoldOf(context) == null
+                    ? const SizedBox(width: AppDimens.gutter)
+                    : const AppMenuButton(),
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,

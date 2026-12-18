@@ -114,6 +114,25 @@ void main() {
     expect(http.adapter.requests, hasLength(1));
   });
 
+  test('a 401 on the replayed call clears the session and signals expiry', () async {
+    late CountingRefresher refresher;
+    final http = TestHttp(
+      {'GET /orders': (_) => const FakeReply(401, {'error': {'code': 'UNAUTHENTICATED', 'message': 'x'}})},
+      refresher: (sessions) => refresher = CountingRefresher(sessions),
+    );
+    await http.sessions.save(const StoredSession(token: 'old-token'));
+    var expired = 0;
+    http.expiry.stream.listen((_) => expired++);
+
+    await expectLater(DioApiClient(http.dio).get('/orders'), throwsA(isA<UnauthenticatedFailure>()));
+    await Future<void>.delayed(Duration.zero);
+
+    expect(await http.sessions.read(), isNull);
+    expect(expired, 1);
+    expect(refresher.calls, 1);
+    expect(http.adapter.requests, hasLength(2));
+  });
+
   test('the real refresher rotates the token through /auth/refresh', () async {
     final http = TestHttp({
       'POST /auth/refresh': (_) => FakeReply(200, envelope({'token': 'rotated', 'expires_at_iso': '2027-01-01T00:00:00+05:30'})),

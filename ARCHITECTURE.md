@@ -80,7 +80,8 @@ than stacking another copy of the tab on top of it. `FlorexNavigation.goTo`
    The address is held in the view-model between the steps and is never an editable field
    on the code step: a code only proves ownership of the address it was sent to.
 4. On start, `SessionViewModel.build` restores the session and refreshes a token expiring within 3 days.
-5. On a 401, `RefreshInterceptor` refreshes once for all concurrent calls; on failure it clears the session and `SessionExpirySignal` drops the app to guest.
+5. On a 401, `RefreshInterceptor` refreshes once for all concurrent calls; on a failed refresh, or a 401 on the replayed call, it clears the session and `SessionExpirySignal` drops the app to guest.
+6. Customer data follows the session: every customer-scoped view-model (addresses, orders, current orders, wishlist, notifications, profile, profile photo) watches `sessionKeyProvider` (the signed-in user id) in `build`, so sign-out, expiry or another account signing in drops the previous customer's data.
 
 ## Cart
 
@@ -108,9 +109,41 @@ On the Android emulator use `http://10.0.2.2:8000/api/v1`.
 
 ## Android build
 
+Release builds go through the script, which always passes
+`--obfuscate --split-debug-info=build/symbols` plus both dart-defines, and
+refuses a non-HTTPS API URL:
+
 ```
-flutter build apk --release --dart-define=FLOREX_API_BASE_URL=https://<host>/api/v1 --dart-define=FLOREX_APP_VERSION=1.0.0
+.\tool\build_release.ps1 -ApiBaseUrl https://<host>/api/v1 -AppVersion 1.0.0 [-Target apk|appbundle|ipa]
+tool/build_release.sh https://<host>/api/v1 1.0.0 [apk|appbundle|ipa]
 ```
+
+Keep `build/symbols` for every shipped version (outside git): it turns an
+obfuscated crash stack trace back into readable code
+(`flutter symbolize -i <trace> -d build/symbols/app.android-arm64.symbols`).
+
+### Release signing
+
+`android/app/build.gradle.kts` signs release builds with the key described in
+`android/key.properties`. That file and every `*.jks` / `*.keystore` are
+gitignored; never commit them.
+
+1. Create the upload key once, outside the repo, and keep it and its
+   passwords in the team's password manager - losing it means the Play
+   listing can no longer be updated:
+   `keytool -genkey -v -keystore florex-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias florex-upload`
+2. Copy `android/key.properties.example` to `android/key.properties` and fill
+   in `storeFile` (relative to `android/app/`, or absolute), `storePassword`,
+   `keyAlias` and `keyPassword`.
+3. Build with the script above, then check the signer:
+   `apksigner verify --print-certs build/app/outputs/flutter-apk/app-release.apk`.
+
+Without `android/key.properties` the build still works but falls back to the
+**debug** key and prints a warning: fine on a test phone, never for a store upload.
+
+The main manifest sets `android:allowBackup="false"` and
+`android:fullBackupContent="false"`, so the session token in secure storage is
+never copied into a cloud or adb backup and restored on another device.
 
 Verified on a device (Galaxy J6+, Android 10) against a local API over
 `adb reverse tcp:8000 tcp:8000`, which lets the phone use the default
@@ -144,7 +177,7 @@ Firebase `google-services.json` has to be registered against this id, not the
   trusts only the pinned CA, or compare the leaf certificate's SHA-256 in
   `validateCertificate`. Keep a backup pin and a release plan for certificate
   rotation before turning it on.
-- Release builds: build with `--obfuscate --split-debug-info=<dir>`.
+- Release builds: `tool/build_release.ps1` or `.sh` (always obfuscated, symbols in `build/symbols`); release signing from the gitignored `android/key.properties`; app backups off. See Android build.
 
 ## Tests
 

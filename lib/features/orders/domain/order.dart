@@ -20,6 +20,9 @@ class OrderSummary {
     required this.payment,
     this.deliveryDate,
     this.placedOn,
+    this.slotLabel,
+    this.lines = const [],
+    this.timeline = const [],
   });
 
   factory OrderSummary.fromJson(Map<String, dynamic> json) => OrderSummary(
@@ -31,6 +34,9 @@ class OrderSummary {
         payment: OrderPayment.fromJson(json),
         deliveryDate: ServerDate.maybe(json['delivery_date'], json['delivery_date_iso']),
         placedOn: ServerDate.maybe(json['placed_on'], json['placed_on_iso']),
+        slotLabel: json.strOrNull('delivery_slot_label'),
+        lines: json.list('items', OrderLine.fromJson),
+        timeline: json.list('timeline', TrackingEntry.fromJson),
       );
 
   final String orderNumber;
@@ -41,6 +47,12 @@ class OrderSummary {
   final OrderPayment payment;
   final ServerDate? deliveryDate;
   final ServerDate? placedOn;
+  final String? slotLabel;
+
+  /// The flowers and the status history (oldest first), so the "My order"
+  /// card needs no per-order tracking call.
+  final List<OrderLine> lines;
+  final List<TrackingEntry> timeline;
 }
 
 @immutable

@@ -4,6 +4,7 @@ import '../../../core/error/failure.dart';
 import '../../../core/network/api_response.dart';
 import '../../../core/presentation/mutation.dart';
 import '../../../core/presentation/paged_notifier.dart';
+import '../../auth/presentation/session_view_model.dart';
 import '../domain/app_notification.dart';
 import '../domain/notification_repository.dart';
 import 'notification_providers.dart';
@@ -11,6 +12,12 @@ import 'notification_providers.dart';
 /// The notification centre list.
 class NotificationsViewModel extends PagedNotifier<AppNotification> {
   NotificationRepository get _repo => ref.read(notificationRepositoryProvider);
+
+  @override
+  Future<PagedState<AppNotification>> build() {
+    ref.watch(sessionKeyProvider);
+    return super.build();
+  }
 
   @override
   Future<Paged<AppNotification>> fetchPage(int page) => ref.watch(notificationRepositoryProvider).list(page: page);
@@ -47,12 +54,18 @@ final notificationsViewModelProvider =
     AsyncNotifierProvider.autoDispose<NotificationsViewModel, PagedState<AppNotification>>(NotificationsViewModel.new);
 
 /// The bell badge.
-final unreadCountProvider = FutureProvider.autoDispose<int>((ref) => ref.watch(notificationRepositoryProvider).unreadCount());
+final unreadCountProvider = FutureProvider.autoDispose<int>((ref) {
+  ref.watch(sessionKeyProvider);
+  return ref.watch(notificationRepositoryProvider).unreadCount();
+});
 
 /// Promotional opt-outs.
 class NotificationPreferencesViewModel extends AsyncNotifier<NotificationPreferences> {
   @override
-  Future<NotificationPreferences> build() => ref.watch(notificationPreferencesRepositoryProvider).get();
+  Future<NotificationPreferences> build() {
+    ref.watch(sessionKeyProvider);
+    return ref.watch(notificationPreferencesRepositoryProvider).get();
+  }
 
   Future<Failure?> save({bool? promotionalPush, bool? promotionalEmail}) => runMutation(() async {
         final updated = await ref

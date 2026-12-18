@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../config/app_config.dart';
 import '../network/api_client.dart';
 import '../network/dio_api_client.dart';
+import '../network/file_upload_client.dart';
 import '../network/interceptors/app_headers_interceptor.dart';
 import '../network/interceptors/auth_interceptor.dart';
 import '../network/interceptors/cart_token_interceptor.dart';
@@ -71,3 +72,7 @@ final dioProvider = Provider<Dio>((ref) {
 });
 
 final apiClientProvider = Provider<ApiClient>((ref) => DioApiClient(ref.watch(dioProvider)));
+
+/// Multipart uploads (the profile photo) over the same Dio, so they carry the
+/// same headers, token and refresh as every other call.
+final fileUploadClientProvider = Provider<FileUploadClient>((ref) => DioApiClient(ref.watch(dioProvider)));
