@@ -1,63 +1,33 @@
-# Florex customer app
+# Florex — Customer App
 
-Flutter app for Florex customers. Backend: `../florexlaravel` (`/api/v1`).
+Flutter customer app for the Florex flower-shop platform: browse the catalogue, order and track delivery over a Laravel Sanctum API.
 
-- Architecture: [ARCHITECTURE.md](ARCHITECTURE.md)
-- Rules for contributors and AI assistants: [CLAUDE.md](CLAUDE.md)
+**Stack:** Flutter · Dart · Riverpod 3 · go_router · Dio · flutter_secure_storage · image_picker
 
-## Run
+## Overview
 
-```
-flutter pub get
-flutter run --dart-define=FLOREX_API_BASE_URL=http://10.0.2.2:8000/api/v1
-```
+The customer mobile client for the Florex flower shop. Customers browse the catalogue, build a cart, place an order and follow it through to delivery, authenticating against the Laravel backend with Sanctum bearer tokens.
 
-Sign-in needs no extra flag and no third-party project: FLOREX emails the one-time code.
-With the backend on `MAIL_MAILER=log` the code is written to its own
-`storage/logs/laravel.log`, so the whole flow works against a local server with no real
-inbox. Point the app at that server with the `FLOREX_API_BASE_URL` define above.
+## Features
 
-## Check
+- Catalogue browsing with categories and product detail
+- Cart, checkout and order placement
+- Order history and delivery tracking
+- Account profile with photo upload
 
-```
-flutter analyze
-flutter test
-```
+## Technical highlights
 
-## Release build
+- Riverpod 3 for state management with go_router navigation
+- Dio API client against the Laravel Sanctum REST contract
+- Access tokens held in flutter_secure_storage, not plain preferences
 
-```
-.\tool\build_release.ps1 -ApiBaseUrl https://<host>/api/v1 -AppVersion 1.0.0
-```
+## Related repositories
 
-Always obfuscated, with symbols in `build/symbols`. Signing needs
-`android/key.properties` (copy `android/key.properties.example`); see
-ARCHITECTURE.md -> Android build.
+- [`Florex`](https://github.com/riteshlahabar/Florex) — Laravel 13 + Livewire 4 backend, storefront and admin panel
 
-## Screens
+---
 
-Every screen in `Florex Mobile App Design/` is built, wired to its view-model and the
-API. Five of them are bottom-bar tabs (home, shop, wishlist, cart, account) inside a
-`StatefulShellRoute`; everything else is pushed over them. The route table is
-`lib/features/app/presentation/router/`.
+Built with **Claude Code (Claude Max)** as the primary development workflow — agent-driven feature delivery, specification and documentation-first development, AI code review and automated test generation.
 
-Use `context.goTo(...)` from
-`features/app/presentation/router/navigation.dart` to navigate - it switches branches
-for a tab and pushes anything else. Pushing a tab route directly duplicates its page
-key and trips an assertion in `Navigator`.
-
-The look lives in `lib/core/theme/` (colours, type scale, dimensions, `ThemeData`) and
-the shared widgets in `lib/core/presentation/widgets/`. DM Sans and Playfair Display are
-bundled in `assets/fonts/`, so no font is fetched at runtime.
-
-## Running against a LAN server
-
-`android/app/src/debug/AndroidManifest.xml` allows cleartext HTTP in **debug only**, so a
-device can reach an API server on the local network:
-
-```
-flutter run --dart-define=FLOREX_API_BASE_URL=http://<lan-ip>:<port>/api/v1
-```
-
-Release builds never get that permission, and `assertSecureBaseUrl` refuses a non-HTTPS
-base URL outside debug.
+**Ritesh Lahabar** — Flutter & Laravel developer, Amravati, India  
+[GitHub](https://github.com/riteshlahabar) · [LinkedIn](https://www.linkedin.com/in/ritesh-lahabar-0a674b170)
