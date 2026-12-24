@@ -3,10 +3,11 @@ import 'package:customer_florex_app/features/orders/data/order_repository_impl.d
 import 'package:customer_florex_app/features/orders/domain/checkout_details.dart';
 import 'package:customer_florex_app/features/orders/domain/order.dart';
 import 'package:customer_florex_app/features/orders/domain/order_parts.dart';
-import 'package:customer_florex_app/features/orders/domain/order_payment.dart';
 import 'package:customer_florex_app/features/orders/domain/order_repository.dart';
 import 'package:customer_florex_app/features/orders/domain/payment_gateway.dart';
 import 'package:customer_florex_app/features/orders/domain/payment_method.dart';
+import 'package:customer_florex_app/features/orders/domain/payment_repository.dart';
+import 'package:customer_florex_app/features/orders/domain/payment_request.dart';
 import 'package:customer_florex_app/features/orders/presentation/checkout_view_model.dart';
 import 'package:customer_florex_app/features/orders/presentation/order_providers.dart';
 import 'package:customer_florex_app/features/cart/domain/cart.dart';
@@ -18,14 +19,16 @@ import 'package:mocktail/mocktail.dart';
 
 import '../support/fixtures.dart';
 import '../support/screen_api.dart';
+import '../support/screen_api_orders.dart';
 
 class MockCheckout extends Mock implements CheckoutRepository {}
 
 class MockGateway extends Mock implements PaymentGateway {}
 
+class MockPayments extends Mock implements PaymentRepository {}
+
 class MockCart extends Mock implements CartRepository {}
 
-const cod = PaymentMethod(value: 'cod', label: 'Cash on delivery');
 const razorpay = PaymentMethod(value: 'razorpay', label: 'Online (Razorpay)');
 
 const details = CheckoutDetails(
@@ -41,26 +44,38 @@ const details = CheckoutDetails(
 void main() {
   late MockCheckout checkout;
   late MockGateway gateway;
+  late MockPayments payments;
   late ProviderContainer container;
-  late Order order;
 
-  setUpAll(() async {
+  Order orderWith([Map<String, dynamic> changes = const {}]) =>
+      Order.fromJson({...unpaidOrder, 'payment': paymentJson, ...changes});
+  final order = orderWith();
+  const receipt = PaymentReceipt(
+    razorpayOrderId: 'order_abc',
+    razorpayPaymentId: 'pay_abc',
+    razorpaySignature: 'signed',
+  );
+
+  setUpAll(() {
     registerFallbackValue(details);
-    registerFallbackValue(cod);
-    order = (await OrderRepositoryImpl(ScreenApi()).tracking('FX10248')).order;
-    registerFallbackValue(order);
+    registerFallbackValue(razorpay);
+    registerFallbackValue(receipt);
+    registerFallbackValue(PaymentCheckout.maybe(paymentJson));
   });
 
   setUp(() {
     checkout = MockCheckout();
     gateway = MockGateway();
+    payments = MockPayments();
     when(() => gateway.isReady).thenReturn(true);
-    when(() => gateway.pay(any())).thenAnswer((_) async {});
+    when(() => gateway.pay(any())).thenAnswer((_) async => receipt);
+    when(() => payments.verify(any())).thenAnswer((_) async => orderWith(paidOrder));
     final cart = MockCart();
     when(() => cart.get(pincode: any(named: 'pincode'))).thenAnswer((_) async => Cart.fromJson(cartJson()));
     container = ProviderContainer.test(overrides: [
       checkoutRepositoryProvider.overrideWithValue(checkout),
       paymentGatewayProvider.overrideWithValue(gateway),
+      paymentRepositoryProvider.overrideWithValue(payments),
       cartRepositoryProvider.overrideWithValue(cart),
     ]);
     container.listen(checkoutViewModelProvider, (_, _) {});
@@ -70,12 +85,12 @@ void main() {
   CheckoutViewModel vm() => container.read(checkoutViewModelProvider.notifier);
 
   /// Answers each quote in turn; the last answer repeats.
-  void offer(List<List<Map<String, String>>> answers) {
+  void offer(List<List<Map<String, String>>> answers, {bool isTestMode = false}) {
     var call = 0;
     when(() => checkout.quote(any())).thenAnswer((_) async {
       final methods = answers[call < answers.length ? call : answers.length - 1];
       call++;
-      return OrderQuote.fromJson(quoteJson(49900, methods: methods));
+      return OrderQuote.fromJson(quoteJson(49900, methods: methods, isTestMode: isTestMode));
     });
   }
 
@@ -95,53 +110,66 @@ void main() {
         ),
       );
 
-  group('choosing how to pay', () {
-    test('the only method is preselected, and a cash order is placed without a payment step', () async {
+  group('paying online', () {
+    test('an order is placed with the online method and goes on to payment', () async {
       offer([
-        [codJson],
+        [razorpayJson],
       ]);
       whenPlacing().thenAnswer((_) async => order);
 
       await vm().requestQuote(details);
-      expect(state().paymentMethod, cod);
+      expect(state().paymentMethod, razorpay);
       await vm().placeAndPay();
 
       expect(state().step, CheckoutStep.done);
       expect(state().order, same(order));
-      verify(() => checkout.place(any(), expectedTotalPaise: 49900, paymentMethod: cod)).called(1);
-      verifyNever(() => gateway.pay(any()));
+      verify(() => checkout.place(any(), expectedTotalPaise: 49900, paymentMethod: razorpay)).called(1);
+      verify(() => gateway.pay(order.paymentRequest!.checkout!)).called(1);
+      verify(() => payments.verify(receipt)).called(1);
     });
 
-    test('with two methods nothing is placed until one is chosen, and online goes on to payment', () async {
+    test('in test mode the gateway is skipped, ready or not', () async {
+      when(() => gateway.isReady).thenReturn(false);
       offer([
-        [razorpayJson, codJson],
+        [razorpayJson],
+      ], isTestMode: true);
+      whenPlacing().thenAnswer((_) async => orderWith({...paidOrder, 'payment': bypassedPaymentJson}));
+
+      await vm().requestQuote(details);
+      await vm().placeAndPay();
+
+      expect(state().step, CheckoutStep.done);
+      expect(state().order!.payment.isPaid, isTrue);
+      verifyNever(() => gateway.pay(any()));
+      verifyNever(() => payments.verify(any()));
+    });
+
+    test('an order this app cannot take the payment for is never placed', () async {
+      when(() => gateway.isReady).thenReturn(false);
+      offer([
+        [razorpayJson],
       ]);
-      whenPlacing().thenAnswer((_) async => order);
+
+      await vm().requestQuote(details);
+      expect(state().paymentMethod, isNull);
+      await vm().confirmAndPay(details);
+
+      verifyNothingPlaced();
+    });
+
+    test('cash on delivery is ignored when a server still lists it', () async {
+      offer([
+        [codJson, razorpayJson],
+        [codJson],
+      ]);
+
+      await vm().requestQuote(details);
+      expect(state().paymentMethod, razorpay);
 
       await vm().requestQuote(details);
       expect(state().paymentMethod, isNull);
       await vm().placeAndPay();
       verifyNothingPlaced();
-
-      vm().choosePaymentMethod(razorpay);
-      await vm().requestQuote(details);
-      expect(state().paymentMethod, razorpay, reason: 'a new quote keeps the choice');
-      await vm().placeAndPay();
-
-      verify(() => checkout.place(any(), expectedTotalPaise: 49900, paymentMethod: razorpay)).called(1);
-      verify(() => gateway.pay(order)).called(1);
-    });
-
-    test('online is not offered by an app that cannot take the payment', () async {
-      when(() => gateway.isReady).thenReturn(false);
-      offer([
-        [razorpayJson, codJson],
-      ]);
-
-      await vm().requestQuote(details);
-
-      expect(state().paymentMethods, [cod]);
-      expect(state().paymentMethod, cod);
     });
 
     test('with no method available nothing can be placed', () async {
@@ -150,31 +178,18 @@ void main() {
       await vm().requestQuote(details);
       await vm().placeAndPay();
 
-      expect(state().paymentMethods, isEmpty);
+      expect(state().paymentMethod, isNull);
       verifyNothingPlaced();
     });
 
-    test('a chosen method that has gone is reported, not silently swapped', () async {
+    test('online payment refused at placement shows the reason and is no longer offered', () async {
       offer([
-        [codJson],
         [razorpayJson],
-      ]);
-
-      await vm().requestQuote(details);
-      await vm().requestQuote(details);
-
-      expect(state().failure!.message, contains('Cash on delivery is no longer available'));
-      expect(state().paymentMethod, razorpay);
-    });
-
-    test('a method refused at placement shows the reason and what is left', () async {
-      offer([
-        [codJson],
         [],
       ]);
       whenPlacing().thenThrow(
-        const BusinessRuleFailure('COD_UNAVAILABLE', 'Cash on delivery is not available right now.', fieldErrors: {
-          'payment_method': ['Cash on delivery is not available right now.'],
+        const BusinessRuleFailure('ONLINE_PAYMENT_UNAVAILABLE', 'Online payment is closed.', fieldErrors: {
+          'payment_method': ['Online payment is closed.'],
         }),
       );
 
@@ -182,45 +197,60 @@ void main() {
       await vm().placeAndPay();
 
       expect(state().step, CheckoutStep.quoted);
-      expect(state().failure!.message, 'Cash on delivery is not available right now.');
-      expect(state().paymentMethods, isEmpty);
+      expect(state().failure!.message, 'Online payment is closed.');
+      expect(state().paymentMethod, isNull);
       expect(state().order, isNull);
+    });
+  });
+
+  group('price consent', () {
+    void quoteTotals(List<int> totals) {
+      var call = 0;
+      when(() => checkout.quote(any())).thenAnswer((_) async => OrderQuote.fromJson(quoteJson(totals[call++])));
+    }
+
+    test('an unchanged total is placed at once', () async {
+      quoteTotals([49900, 49900]);
+      whenPlacing().thenAnswer((_) async => order);
+
+      await vm().requestQuote(details);
+      await vm().confirmAndPay(details);
+
+      expect(state().order, same(order));
+      verify(() => checkout.place(any(), expectedTotalPaise: 49900, paymentMethod: razorpay)).called(1);
+    });
+
+    test('a changed total, up or down, is placed only after the customer agrees to it', () async {
+      for (final changed in [59900, 39900]) {
+        container.invalidate(checkoutViewModelProvider);
+        quoteTotals([49900, changed, changed]);
+        whenPlacing().thenAnswer((_) async => order);
+
+        await vm().requestQuote(details);
+        await vm().confirmAndPay(details);
+
+        verifyNothingPlaced();
+        expect(state().step, CheckoutStep.quoted);
+        expect(state().quote!.expectedTotalPaise, changed);
+        expect(
+          state().failure,
+          isA<PriceChangedFailure>()
+              .having((f) => f.expected.paise, 'expected', 49900)
+              .having((f) => f.actual.paise, 'actual', changed),
+        );
+
+        await vm().confirmAndPay(details);
+        verify(() => checkout.place(any(), expectedTotalPaise: changed, paymentMethod: razorpay)).called(1);
+      }
     });
   });
 
   test('placing sends the payment method', () async {
     final api = ScreenApi();
 
-    final placed = await OrderRepositoryImpl(api).place(details, expectedTotalPaise: 49900, paymentMethod: cod);
+    final placed = await OrderRepositoryImpl(api).place(details, expectedTotalPaise: 49900, paymentMethod: razorpay);
 
-    expect(api.posted['/orders'], containsPair('payment_method', 'cod'));
-    expect(placed.payment.isCod, isTrue);
+    expect(api.posted['/orders'], containsPair('payment_method', 'razorpay'));
     expect(placed.payment.isPaid, isFalse);
-  });
-
-  group('payment wording', () {
-    String words(Map<String, dynamic> json) => OrderPayment.fromJson(json).statusLabel;
-
-    test('the server label is shown as given', () {
-      expect(words({'payment_status': 'pending', 'payment_status_label': 'Pay at the door'}), 'Pay at the door');
-    });
-
-    test('a missing label falls back to words, never the code', () {
-      const expected = {
-        'pending': 'Payment pending',
-        'paid': 'Paid',
-        'failed': 'Payment failed',
-        'refund_pending': 'Refund pending',
-        'partially_refunded': 'Partially refunded',
-        'refunded': 'Refunded',
-        'on_hold': 'Contact FLOREX for payment status',
-        '': 'Contact FLOREX for payment status',
-      };
-      for (final MapEntry(key: status, value: text) in expected.entries) {
-        expect(words({'payment_status': status, 'payment_status_label': ' '}), text);
-      }
-      expect(words({'payment_status': 'pending', 'payment_method': 'cod'}), 'Pay cash on delivery');
-      expect(OrderPayment.fromJson(const {'payment_method': 'cheque'}).methodLabel, isNull);
-    });
   });
 }

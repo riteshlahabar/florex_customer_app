@@ -6,6 +6,7 @@ import '../../../core/types/money.dart';
 import '../../../core/types/server_date.dart';
 import 'order_parts.dart';
 import 'order_payment.dart';
+import 'payment_request.dart';
 
 /// An order in a list. Show [statusLabel] as given: the label for
 /// `awaiting_confirmation` never reads as confirmed (business rule 5).
@@ -63,6 +64,7 @@ class Order {
     required this.statusLabel,
     required this.payment,
     required this.isAwaitingConfirmation,
+    required this.isAwaitingPayment,
     required this.isCancellable,
     required this.canRequestCancellation,
     required this.isAwaitingCancellation,
@@ -76,6 +78,7 @@ class Order {
     this.rejectionReason,
     this.cancellationClosedReason,
     this.placedOn,
+    this.paymentRequest,
   });
 
   factory Order.fromJson(Map<String, dynamic> json) {
@@ -87,6 +90,7 @@ class Order {
       statusLabel: json.str('status_label'),
       payment: OrderPayment.fromJson(json),
       isAwaitingConfirmation: json.flag('is_awaiting_confirmation'),
+      isAwaitingPayment: json.flag('is_awaiting_payment'),
       // An unpaid online order is not the customer's to cancel: it expires.
       isCancellable: json.flag('is_cancellable') && !json.flag('is_awaiting_payment'),
       canRequestCancellation: json.flag('can_request_cancellation'),
@@ -109,6 +113,7 @@ class Order {
       rejectionReason: json.strOrNull('rejection_reason'),
       cancellationClosedReason: json.strOrNull('cancellation_closed_reason'),
       placedOn: ServerDate.maybe(json['placed_on'], json['placed_on_iso']),
+      paymentRequest: PaymentRequest.maybe(json.objOrNull('payment')),
     );
   }
 
@@ -117,6 +122,9 @@ class Order {
   final String statusLabel;
   final OrderPayment payment;
   final bool isAwaitingConfirmation;
+
+  /// The server still waits for the customer's payment.
+  final bool isAwaitingPayment;
 
   /// FLOREX has not started: cancelling takes effect straight away.
   final bool isCancellable;
@@ -141,6 +149,9 @@ class Order {
   /// cutoff is an admin setting). Null when there is nothing to explain.
   final String? cancellationClosedReason;
   final ServerDate? placedOn;
+
+  /// Only on an order just placed or asked to be paid; null when read back.
+  final PaymentRequest? paymentRequest;
 
   /// Delivered: each line may now be reviewed.
   bool get isDelivered => status == 'delivered';

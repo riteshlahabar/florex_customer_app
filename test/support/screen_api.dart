@@ -8,13 +8,30 @@ import 'screen_api_orders.dart';
 /// Answers every screen with full, deliberately long but realistic content, so
 /// a layout test sees wrapped names, both prices and every optional line.
 class ScreenApi implements ApiClient {
-  ScreenApi({this.paymentMethods = const [codJson], Map<String, dynamic> order = const {}})
-      : _order = {..._codOrder, ...order};
+  ScreenApi({
+    this.paymentMethods = const [razorpayJson],
+    this.isTestMode = false,
+    this.payment = paymentJson,
+    Map<String, dynamic> order = const {},
+  }) : _order = {...unpaidOrder, ...order};
 
   /// What the quote offers.
   final List<Map<String, String>> paymentMethods;
 
-  /// A cash order waiting for FLOREX unless a test says otherwise.
+  /// The server's payment test mode, as the quote reports it.
+  final bool isTestMode;
+
+  /// Sent with a placed order, and with one asked to be paid.
+  final Map<String, dynamic> payment;
+
+  /// What each quote in turn totals; the last one repeats.
+  List<int> quoteTotals = const [298900];
+  int _quotes = 0;
+
+  /// What verifying the payment changes on the order.
+  Map<String, dynamic> afterVerify = const {};
+
+  /// An order still waiting for its payment unless a test says otherwise.
   final Map<String, dynamic> _order;
 
   /// What cancelling changes on the order.
@@ -64,54 +81,6 @@ class ScreenApi implements ApiClient {
     {'id': 1, 'question': 'Can I choose a delivery time for my order?', 'answer': 'Yes, choose a slot at checkout.'},
   ];
 
-  static final _codOrder = {
-    'order_number': 'FX10248',
-    'status': 'awaiting_confirmation',
-    'status_label': 'Order received - awaiting FLOREX confirmation',
-    'total': money(298900),
-    'item_count': 2,
-    'payment_status': 'pending',
-    'payment_status_label': 'Pay cash on delivery',
-    'payment_method': 'cod',
-    'payment_method_label': 'Cash on delivery',
-    'is_awaiting_confirmation': true,
-    'is_awaiting_payment': false,
-    'is_cancellable': true,
-    'can_request_cancellation': false,
-    'cancellation_requested_on': null,
-    'placed_on': '12-12-2026 10:30',
-    'delivery_date': '24-12-2026',
-    'delivery': {'date': '24-12-2026', 'slot': 'Morning (9 AM - 12 PM)'},
-    'recipient': {
-      'name': 'Priya Deshmukh',
-      'full_address': 'Flat 12, Shanti Residency',
-      'area': 'Gangapur Road',
-      'city': 'Nashik',
-      'district': 'Nashik',
-      'state': 'Maharashtra',
-      'pincode': '422013',
-    },
-    'coupon': {'code': 'FESTIVE20'},
-    'items': [_line],
-    'totals': _totals,
-  };
-
-  static final _line = {
-    'product_name': 'Red Roses and White Lilies Premium Bouquet',
-    'variant_name': 'Two dozen stems',
-    'quantity': 2,
-    'unit_price': money(149900),
-    'line_total': money(299800),
-  };
-
-  static final _totals = {
-    'subtotal': money(299800),
-    'discount': money(10000),
-    'delivery_charge': money(9900),
-    'tax': money(4500),
-    'total': money(298900),
-  };
-
   static final _cart = {
     ...cartJson(),
     'items': [
@@ -127,7 +96,7 @@ class ScreenApi implements ApiClient {
         'is_available': false,
       },
     ],
-    'totals': {..._totals, 'item_count': 12},
+    'totals': {...orderTotals, 'item_count': 12},
     'has_unavailable_items': true,
   };
 
@@ -265,6 +234,7 @@ class ScreenApi implements ApiClient {
         '/notifications/unread-count' => ok({'unread_count': 12}),
         _ when path.startsWith('/products/') => ok(_product),
         _ when path.startsWith('/content/pages/') => ok({'slug': 'about', 'title': 'About', 'body': '<p>FLOREX.</p>'}),
+        _ when path.startsWith('/payments/') => ok(_order),
         _ when path.startsWith('/orders/') => ok({
             'order': _order,
             'timeline': orderTimeline,
@@ -276,14 +246,19 @@ class ScreenApi implements ApiClient {
   Future<ApiResponse> post(String path, {Object? body, Map<String, dynamic>? query}) async {
     posted[path] = body;
     if (path.endsWith('/cancel')) _order.addAll(afterCancel);
+    if (path == '/payments/verify') _order.addAll(afterVerify);
     return switch (path) {
       '/orders/quote' => ok({
-          ..._totals,
-          'items': [_line],
-          'expected_total_paise': 298900,
-          'payment_methods': paymentMethods,
+          ...quoteJson(
+            quoteTotals[_quotes < quoteTotals.length ? _quotes++ : quoteTotals.length - 1],
+            methods: paymentMethods,
+            isTestMode: isTestMode,
+          ),
+          ...{...orderTotals}..remove('total'),
+          'items': [orderLine],
         }),
-      '/orders' => ok(_order),
+      '/payments/verify' => ok(_order),
+      _ when path == '/orders' || path.endsWith('/pay') => ok({..._order, 'payment': payment}),
       _ when path.endsWith('/cancel') => ok(_order),
       _ => ok(const {'resend_in_seconds': 45, 'expires_in_seconds': 600, 'code_length': 6}),
     };

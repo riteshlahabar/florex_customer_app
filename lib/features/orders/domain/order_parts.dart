@@ -75,6 +75,7 @@ class OrderQuote {
     required this.totals,
     required this.expectedTotalPaise,
     required this.paymentMethods,
+    required this.isTestMode,
   });
 
   factory OrderQuote.fromJson(Map<String, dynamic> json) => OrderQuote(
@@ -82,6 +83,7 @@ class OrderQuote {
         totals: OrderTotals.fromJson(json),
         expectedTotalPaise: json.integer('expected_total_paise'),
         paymentMethods: json.list('payment_methods', PaymentMethod.fromJson),
+        isTestMode: json.flag('payment_test_mode'),
       );
 
   final List<OrderLine> lines;
@@ -91,6 +93,12 @@ class OrderQuote {
   /// of a silent charge.
   final int expectedTotalPaise;
 
-  /// What the server accepts right now; empty means nothing can be ordered.
+  /// What the server lists, including methods this app does not use.
   final List<PaymentMethod> paymentMethods;
+
+  /// The server confirms orders without taking money; the customer is told so.
+  final bool isTestMode;
+
+  /// The one checkout pays with; null means nothing can be ordered right now.
+  PaymentMethod? get onlinePayment => paymentMethods.where((m) => m.value == PaymentMethod.razorpay).firstOrNull;
 }

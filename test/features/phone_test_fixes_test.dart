@@ -12,7 +12,6 @@ import 'package:customer_florex_app/features/cart/presentation/stock_refusal.dar
 import 'package:customer_florex_app/features/cart/presentation/widgets/cart_summary.dart';
 import 'package:customer_florex_app/features/delivery/domain/delivery_models.dart';
 import 'package:customer_florex_app/features/delivery/presentation/widgets/delivery_slot_tile.dart';
-import 'package:customer_florex_app/features/orders/domain/order_payment.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -169,14 +168,5 @@ void main() {
   test('a required PIN code keeps its capitals', () {
     expect(requiredMessageFor('PIN code'), 'Please enter your PIN code.');
     expect(requiredMessageFor('City / Village'), 'Please enter your city / village.');
-  });
-
-  test('cash on delivery is said once on the order card', () {
-    final payment = OrderPayment.fromJson(const {'payment_method': 'cod', 'payment_status': 'pending'});
-    expect(payment.statusLabel, 'Pay cash on delivery');
-    expect(payment.methodNote, isNull);
-
-    final online = OrderPayment.fromJson(const {'payment_method': 'razorpay', 'payment_status': 'paid'});
-    expect(online.methodNote, 'Online payment');
   });
 }

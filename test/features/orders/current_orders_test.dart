@@ -89,14 +89,14 @@ void main() {
       await AppHarness.open(tester, '/current-order');
 
       expect(find.text('ORDER FX10248'), findsOneWidget);
-      expect(find.text('ORDER RECEIVED - AWAITING FLOREX CONFIRMATION'), findsOneWidget);
+      expect(find.text('AWAITING PAYMENT'), findsOneWidget);
       for (final step in ['Placed', 'Confirmed', 'Preparing', 'Out for delivery', 'Delivered']) {
         expect(find.text(step), findsOneWidget, reason: '$step is missing from the progress rail');
       }
       expect(find.text('24-12-2026'), findsOneWidget);
       expect(find.text('Morning (9 AM - 12 PM)'), findsOneWidget);
       expect(find.text('Red Roses and White Lilies Premium Bouquet'), findsOneWidget);
-      expect(find.text('Pay cash on delivery'), findsOneWidget);
+      expect(find.text('Payment pending'), findsOneWidget);
       expect(find.text('₹2989'), findsOneWidget);
       expect(find.text('LATEST UPDATE'), findsOneWidget);
     });
@@ -112,7 +112,7 @@ void main() {
       expect(listQueries, isNotEmpty);
       expect(listQueries.every((q) => q?['status'] == 'active'), isTrue);
       expect(api.gets.where((path) => path.startsWith('/orders/')), isEmpty);
-      expect(find.text('Awaiting confirmation'), findsOneWidget, reason: 'the latest timeline entry');
+      expect(find.text('Awaiting payment'), findsOneWidget, reason: 'the latest timeline entry');
     });
 
     testWidgets('tapping an order opens its details, and Back returns to the tab', (tester) async {
