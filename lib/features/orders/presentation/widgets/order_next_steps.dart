@@ -5,20 +5,11 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
 
-/// "What happens next?" on the order placed screen. A cash order waits for
-/// FLOREX and is paid at the door; an online one waits for its payment.
+/// "What happens next?" on the order placed screen: the payment comes first.
 class OrderNextSteps extends StatelessWidget {
-  const OrderNextSteps({required this.isCod, super.key});
+  const OrderNextSteps({super.key});
 
-  final bool isCod;
-
-  static const _cod = [
-    'FLOREX checks and confirms your order',
-    'Your flowers are prepared for the day you chose',
-    'Delivery in your selected time slot - pay in cash when it arrives',
-  ];
-
-  static const _online = [
+  static const _steps = [
     'Payment verification by FLOREX',
     'Order preparation and confirmation',
     'Delivery in your selected time slot',
@@ -32,7 +23,7 @@ class OrderNextSteps extends StatelessWidget {
           children: [
             Text('What happens next?', style: AppText.h4),
             const SizedBox(height: AppDimens.gapMd),
-            for (final step in isCod ? _cod : _online)
+            for (final step in _steps)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppDimens.gapSm),
                 child: Row(

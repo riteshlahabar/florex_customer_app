@@ -19,7 +19,7 @@ import '../widgets/checkout_payment_section.dart';
 import '../widgets/checkout_review_sections.dart';
 import '../widgets/checkout_summary.dart';
 
-/// "Secure Checkout": review, choose how to pay, then place the order.
+/// "Secure Checkout": review, then place the order and pay online.
 ///
 /// The totals shown are the server's quote, and that quote's figure is sent
 /// back when placing - if the price moved the server answers PRICE_CHANGED,
@@ -66,11 +66,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
     await checkout.requestQuote(details);
     if (!mounted) return;
-    // A failure here means the payment method chosen is no longer offered: the
-    // customer looks at what is left before anything is placed.
-    final quoted = ref.read(checkoutViewModelProvider);
-    if (quoted.step != CheckoutStep.quoted || quoted.failure != null) return;
-
     await checkout.placeAndPay();
     if (!mounted) return;
 

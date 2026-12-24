@@ -8,13 +8,13 @@ import 'screen_api_orders.dart';
 /// Answers every screen with full, deliberately long but realistic content, so
 /// a layout test sees wrapped names, both prices and every optional line.
 class ScreenApi implements ApiClient {
-  ScreenApi({this.paymentMethods = const [codJson], Map<String, dynamic> order = const {}})
-      : _order = {..._codOrder, ...order};
+  ScreenApi({this.paymentMethods = const [razorpayJson], Map<String, dynamic> order = const {}})
+      : _order = {..._unpaidOrder, ...order};
 
   /// What the quote offers.
   final List<Map<String, String>> paymentMethods;
 
-  /// A cash order waiting for FLOREX unless a test says otherwise.
+  /// An order still waiting for its payment unless a test says otherwise.
   final Map<String, dynamic> _order;
 
   /// What cancelling changes on the order.
@@ -64,18 +64,18 @@ class ScreenApi implements ApiClient {
     {'id': 1, 'question': 'Can I choose a delivery time for my order?', 'answer': 'Yes, choose a slot at checkout.'},
   ];
 
-  static final _codOrder = {
+  static final _unpaidOrder = {
     'order_number': 'FX10248',
     'status': 'awaiting_confirmation',
-    'status_label': 'Order received - awaiting FLOREX confirmation',
+    'status_label': 'Awaiting payment',
     'total': money(298900),
     'item_count': 2,
     'payment_status': 'pending',
-    'payment_status_label': 'Pay cash on delivery',
-    'payment_method': 'cod',
-    'payment_method_label': 'Cash on delivery',
+    'payment_status_label': 'Payment pending',
+    'payment_method': 'razorpay',
+    'payment_method_label': 'Online (Razorpay)',
     'is_awaiting_confirmation': true,
-    'is_awaiting_payment': false,
+    'is_awaiting_payment': true,
     'is_cancellable': true,
     'can_request_cancellation': false,
     'cancellation_requested_on': null,

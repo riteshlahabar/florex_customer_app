@@ -4,14 +4,33 @@ import 'fixtures.dart';
 
 /// The order list and tracking answers for `ScreenApi`, as the API sends them.
 
-/// The status history the server keeps for the cash order, oldest first.
+/// Changes to the unpaid order once its payment is verified.
+const paidOrder = {
+  'status': 'confirmed',
+  'status_label': 'Confirmed by FLOREX',
+  'payment_status': 'paid',
+  'payment_status_label': 'Paid',
+  'is_awaiting_confirmation': false,
+  'is_awaiting_payment': false,
+};
+
+/// An order from when FLOREX still took cash, as the history shows it.
+const oldCashOrder = {
+  'status_label': 'Order received - awaiting FLOREX confirmation',
+  'payment_status_label': 'Pay cash on delivery',
+  'payment_method': 'cod',
+  'payment_method_label': 'Cash on delivery',
+  'is_awaiting_payment': false,
+};
+
+/// The status history the server keeps for the order, oldest first.
 final orderTimeline = [
-  for (final label in ['Order placed', 'Awaiting confirmation'])
+  for (final label in ['Order placed', 'Awaiting payment'])
     {
       'status': 'placed',
       'status_label': label,
       'at': '12-12-2026 10:30',
-      'note': 'Cash on delivery order placed, awaiting FLOREX approval.',
+      'note': 'Order created, awaiting payment.',
     },
 ];
 

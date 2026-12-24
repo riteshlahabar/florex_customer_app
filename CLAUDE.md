@@ -105,8 +105,9 @@ providers, never its `data/`.
 - On a 401 the token is refreshed once (single-flight) and the call replayed; a failed refresh clears the session and signs out.
 - The client never decides prices or payment success: totals come from the
   server, placing sends the quoted total back (PRICE_CHANGED on mismatch), and
-  an order is paid only when the server says so. Payment methods come from the
-  quote; statuses and payments are shown by the server's `*_label`, never the code.
+  an order is paid only when the server says so. Every order is prepaid online
+  (`razorpay`, when the quote offers it; there is no cash on delivery). Statuses
+  and payments are shown by the server's `*_label`, never the code.
 - **There is no sign-in bypass in the app.** FLOREX emails the one-time code, so a
   developer machine exercises the real path: with `MAIL_MAILER=log` the backend writes
   the code to its own log. Nothing in the auth flow behaves differently in debug.

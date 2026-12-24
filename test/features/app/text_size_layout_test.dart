@@ -11,18 +11,15 @@ import 'package:customer_florex_app/features/addresses/domain/address.dart';
 import 'package:customer_florex_app/features/app/presentation/router/app_router.dart';
 import 'package:customer_florex_app/features/catalog/presentation/widgets/filter_sheet.dart';
 import 'package:customer_florex_app/features/delivery/domain/delivery_models.dart';
-import 'package:customer_florex_app/features/orders/domain/order.dart';
-import 'package:customer_florex_app/features/orders/domain/payment_gateway.dart';
 import 'package:customer_florex_app/features/orders/presentation/checkout_draft.dart';
-import 'package:customer_florex_app/features/orders/presentation/order_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../support/fixtures.dart';
 import '../../support/screen_api.dart';
+import '../../support/screen_api_orders.dart';
 
 /// Every screen, with the bundled fonts, on a small phone and a wide one, at
 /// the normal text size and at 1.3.
@@ -52,7 +49,6 @@ void main() {
     required Size size,
     required double scale,
     ScreenApi? api,
-    PaymentGateway? gateway,
   }) async {
     tester.view
       ..devicePixelRatio = 1
@@ -72,7 +68,6 @@ void main() {
       overrides: [
         secureStoreProvider.overrideWithValue(store),
         apiClientProvider.overrideWithValue(api ?? ScreenApi()),
-        if (gateway != null) paymentGatewayProvider.overrideWithValue(gateway),
       ],
     );
     addTearDown(container.dispose);
@@ -197,28 +192,13 @@ void main() {
           if (scale == 1) expect(_unreadable(tester), isEmpty);
         });
 
-        testWidgets('checkout with both payment methods', (tester) async {
-          await open(
-            tester,
-            '/checkout/payment',
-            size: size,
-            scale: scale,
-            api: ScreenApi(paymentMethods: const [razorpayJson, codJson]),
-            gateway: const _ReadyGateway(),
-          );
-          await scrollTo(tester, find.text('Choose how you want to pay.'));
-          expect(find.text('Online (Razorpay)', skipOffstage: false), findsWidgets);
-          expect(find.text('Cash on delivery', skipOffstage: false), findsWidgets);
-          await inspect(tester, scale: scale);
-        });
-
         testWidgets('checkout with no payment method', (tester) async {
           await open(tester, '/checkout/payment', size: size, scale: scale, api: ScreenApi(paymentMethods: const []));
-          await scrollTo(tester, find.textContaining('No payment method is available'));
+          await scrollTo(tester, find.textContaining('Online payment is not available right now'));
           await inspect(tester, scale: scale);
         });
 
-        for (final MapEntry(key: state, value: order) in _cancellationStates.entries) {
+        for (final MapEntry(key: state, value: order) in _orderStates.entries) {
           testWidgets('an order that is $state', (tester) async {
             await open(tester, '/orders/FX10248', size: size, scale: scale, api: ScreenApi(order: order));
             await inspect(tester, scale: scale);
@@ -261,17 +241,9 @@ Future<void> settle(WidgetTester tester) async {
   }
 }
 
-class _ReadyGateway implements PaymentGateway {
-  const _ReadyGateway();
-
-  @override
-  bool get isReady => true;
-
-  @override
-  Future<void> pay(Order order) async {}
-}
-
-const _cancellationStates = {
+const _orderStates = {
+  'paid': paidOrder,
+  'an older cash order': oldCashOrder,
   'open to a cancellation request': {'status': 'processing', 'is_cancellable': false, 'can_request_cancellation': true},
   'waiting on a cancellation request': {
     'status': 'processing',

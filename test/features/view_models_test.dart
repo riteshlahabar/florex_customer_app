@@ -39,7 +39,7 @@ class MockAuth extends Mock implements AuthRepository {}
 
 class MockProfile extends Mock implements ProfileRepository {}
 
-const cod = PaymentMethod(value: 'cod', label: 'Cash on delivery');
+const razorpay = PaymentMethod(value: 'razorpay', label: 'Online (Razorpay)');
 
 const details = CheckoutDetails(
   pincode: '411001',
@@ -54,7 +54,7 @@ const details = CheckoutDetails(
 void main() {
   setUpAll(() {
     registerFallbackValue(details);
-    registerFallbackValue(cod);
+    registerFallbackValue(razorpay);
     registerFallbackValue(SignInMode.login);
   });
 
@@ -102,7 +102,7 @@ void main() {
     expect(state.step, CheckoutStep.quoted);
     expect(state.quote!.expectedTotalPaise, 59900);
     expect(state.failure, isA<PriceChangedFailure>());
-    verify(() => checkout.place(any(), expectedTotalPaise: 49900, paymentMethod: cod)).called(1);
+    verify(() => checkout.place(any(), expectedTotalPaise: 49900, paymentMethod: razorpay)).called(1);
   });
 
   group('session', () {

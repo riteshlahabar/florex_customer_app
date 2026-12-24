@@ -11,9 +11,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fixtures.dart';
 import '../../support/screen_api.dart';
+import '../../support/screen_api_orders.dart';
 
-/// A cash on delivery order through the real screens: checkout, the order
+/// An order through the real screens: checkout, the order
 /// placed page, the order list and details, and cancelling it.
 void main() {
   Future<void> settle(WidgetTester tester) async {
@@ -55,35 +57,35 @@ void main() {
     await settle(tester);
   }
 
-  /// No cash order may claim a payment, or show a code instead of words.
+  /// No unpaid order may claim a payment, or show a code instead of words.
   void expectHonestWording() {
-    for (final wrong in ['Paid', 'pending', 'cod', 'awaiting_confirmation', 'Awaiting payment', 'Online prepaid']) {
+    for (final wrong in ['Paid', 'pending', 'razorpay', 'awaiting_confirmation']) {
       expect(find.text(wrong), findsNothing);
     }
-    expect(find.textContaining('Payment verification'), findsNothing);
+    expect(find.textContaining('CONFIRMED'), findsNothing);
   }
 
-  testWidgets('from checkout to the order placed page', (tester) async {
+  testWidgets('an order placed with no gateway to pay through is shown as waiting for payment', (tester) async {
     final api = ScreenApi();
     await open(tester, '/checkout/payment', api);
 
-    expect(find.byIcon(Icons.radio_button_checked), findsOneWidget);
-    await tester.tap(find.textContaining('PLACE ORDER · '));
+    await tester.tap(find.textContaining('PLACE ORDER & PAY'));
     await settle(tester);
 
-    expect(api.posted['/orders'], containsPair('payment_method', 'cod'));
+    expect(api.posted['/orders'], containsPair('payment_method', 'razorpay'));
     expect(find.text('Order placed\nwith love!'), findsOneWidget);
-    expect(find.text('ORDER RECEIVED - AWAITING FLOREX CONFIRMATION'), findsOneWidget);
-    expect(find.text('Pay cash on delivery'), findsOneWidget);
-    expect(find.textContaining('pay in cash when it arrives'), findsOneWidget);
+    expect(find.text('AWAITING PAYMENT'), findsOneWidget);
+    expect(find.text('Payment pending'), findsOneWidget);
+    expect(find.textContaining('Payment verification'), findsOneWidget);
     expectHonestWording();
   });
 
-  testWidgets('with no payment method the order button is off', (tester) async {
-    final api = ScreenApi(paymentMethods: const []);
+  testWidgets('with only cash on offer it is not shown and the order button is off', (tester) async {
+    final api = ScreenApi(paymentMethods: const [codJson]);
     await open(tester, '/checkout/payment', api);
 
-    expect(find.textContaining('No payment method is available'), findsOneWidget);
+    expect(find.textContaining('Online payment is not available right now'), findsOneWidget);
+    expect(find.textContaining('Cash'), findsNothing);
     expect(tester.widget<PrimaryButton>(find.byType(PrimaryButton)).onPressed, isNull);
     await tester.tap(find.textContaining('PLACE ORDER'));
     await settle(tester);
@@ -92,14 +94,22 @@ void main() {
 
   testWidgets('the order list and details read correctly', (tester) async {
     await open(tester, '/orders', ScreenApi());
-    expect(find.text('Pay cash on delivery'), findsOneWidget);
+    expect(find.text('Payment pending'), findsOneWidget);
     expectHonestWording();
 
     await tester.tap(find.text('VIEW ORDER DETAILS'));
     await settle(tester);
+    expect(find.text('Online (Razorpay)'), findsOneWidget);
+    expect(find.text('Payment pending'), findsOneWidget);
+    expectHonestWording();
+  });
+
+  testWidgets('an older cash order still opens and reads in words', (tester) async {
+    await open(tester, '/orders', ScreenApi(order: oldCashOrder));
+    await tester.tap(find.text('VIEW ORDER DETAILS'));
+    await settle(tester);
     expect(find.text('Cash on delivery'), findsOneWidget);
     expect(find.text('Pay cash on delivery'), findsOneWidget);
-    expectHonestWording();
   });
 
   /// Opens an order, taps [button], confirms with [confirm].
@@ -114,7 +124,7 @@ void main() {
   }
 
   testWidgets('before processing starts the order is cancelled', (tester) async {
-    final api = ScreenApi()..afterCancel = {'status': 'cancelled', 'is_cancellable': false};
+    final api = ScreenApi(order: paidOrder)..afterCancel = {'status': 'cancelled', 'is_cancellable': false};
     await cancel(tester, api, button: 'CANCEL THIS ORDER', confirm: 'Cancel order');
 
     expect(find.text('Order FX10248 cancelled.'), findsOneWidget);
@@ -123,7 +133,8 @@ void main() {
   });
 
   testWidgets('once processing starts the customer sends a request', (tester) async {
-    final api = ScreenApi(order: const {
+    final api = ScreenApi(order: {
+      ...paidOrder,
       'status': 'processing',
       'is_cancellable': false,
       'can_request_cancellation': true,
@@ -137,7 +148,7 @@ void main() {
   });
 
   testWidgets('a cancellation the server turned into a request is never called cancelled', (tester) async {
-    final api = ScreenApi()
+    final api = ScreenApi(order: paidOrder)
       ..afterCancel = {
         'status': 'processing',
         'is_cancellable': false,

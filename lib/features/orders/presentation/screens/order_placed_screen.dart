@@ -71,7 +71,7 @@ class _Body extends StatelessWidget {
           const SizedBox(height: AppDimens.gapMd),
           _DeliveryCard(order: order),
           const SizedBox(height: AppDimens.gapXl),
-          OrderNextSteps(isCod: order.payment.isCod),
+          const OrderNextSteps(),
           const SizedBox(height: AppDimens.gapXl),
           PrimaryButton(
             label: 'View my orders',
@@ -89,9 +89,9 @@ class _Body extends StatelessWidget {
 
 /// "Order placed", never "order confirmed".
 ///
-/// A cash order is confirmed by FLOREX and an online one by its verified
-/// payment, so this screen says only what is true the moment it appears - the
-/// order exists. Its real state is the status pill below (business rule 5).
+/// An order is confirmed only by its verified payment, so this screen says only
+/// what is true the moment it appears - the order exists. Its real state is the
+/// status pill below (business rule 5).
 class _SuccessHero extends StatelessWidget {
   const _SuccessHero();
 

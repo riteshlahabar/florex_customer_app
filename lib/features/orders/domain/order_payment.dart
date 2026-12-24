@@ -10,26 +10,23 @@ import 'payment_method.dart';
 /// the screen.
 @immutable
 class OrderPayment {
-  const OrderPayment({required this.isCod, required this.isPaid, required this.statusLabel, this.methodLabel});
+  const OrderPayment({required this.isPaid, required this.statusLabel, this.methodLabel});
 
   factory OrderPayment.fromJson(Map<String, dynamic> json) {
     final method = json.strOrNull('payment_method') ?? '';
     final status = json.strOrNull('payment_status') ?? '';
-    final isCod = method == PaymentMethod.cod;
     return OrderPayment(
-      isCod: isCod,
       isPaid: status == 'paid',
-      statusLabel: _given(json, 'payment_status_label') ?? _statusWords(status, isCod: isCod),
+      statusLabel: _given(json, 'payment_status_label') ?? _statusWords(status),
       methodLabel: _given(json, 'payment_method_label') ??
           switch (method) {
-            PaymentMethod.cod => 'Cash on delivery',
-            'razorpay' => 'Online payment',
+            PaymentMethod.razorpay => 'Online payment',
+            // No longer offered, but older orders in the history still have it.
+            'cod' => 'Cash on delivery',
             _ => null,
           },
     );
   }
-
-  final bool isCod;
 
   /// Only ever the server's verdict.
   final bool isPaid;
@@ -39,7 +36,7 @@ class OrderPayment {
   final String? methodLabel;
 
   /// The method as a note under the status, or null when the status already
-  /// names it ("Pay cash on delivery" over "Cash on delivery" says it twice).
+  /// names it (an older order's "Pay cash on delivery" over "Cash on delivery").
   String? get methodNote {
     final method = methodLabel;
     if (method == null) return null;
@@ -51,8 +48,8 @@ class OrderPayment {
     return label.isEmpty ? null : label;
   }
 
-  static String _statusWords(String status, {required bool isCod}) => switch (status) {
-        'pending' => isCod ? 'Pay cash on delivery' : 'Payment pending',
+  static String _statusWords(String status) => switch (status) {
+        'pending' => 'Payment pending',
         'paid' => 'Paid',
         'failed' => 'Payment failed',
         'refund_pending' => 'Refund pending',

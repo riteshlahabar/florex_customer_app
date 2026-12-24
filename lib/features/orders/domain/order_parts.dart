@@ -91,6 +91,9 @@ class OrderQuote {
   /// of a silent charge.
   final int expectedTotalPaise;
 
-  /// What the server accepts right now; empty means nothing can be ordered.
+  /// What the server lists, including methods this app does not use.
   final List<PaymentMethod> paymentMethods;
+
+  /// The one checkout pays with; null means nothing can be ordered right now.
+  PaymentMethod? get onlinePayment => paymentMethods.where((m) => m.value == PaymentMethod.razorpay).firstOrNull;
 }

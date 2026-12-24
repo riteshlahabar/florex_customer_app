@@ -3,7 +3,7 @@ import 'order.dart';
 
 /// Takes payment for a placed order. The Razorpay implementation is written
 /// when the client's keys arrive; until then [UnavailablePaymentGateway] is
-/// bound and checkout does not offer online payment, even if the server does.
+/// bound: the order is placed, stays unpaid, and is shown as awaiting payment.
 ///
 /// The app never decides that a payment succeeded: it hands Razorpay's
 /// response to the server, which verifies the signature (business rule 3).

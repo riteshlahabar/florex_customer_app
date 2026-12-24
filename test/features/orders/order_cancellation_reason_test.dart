@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/screen_api.dart';
+import '../../support/screen_api_orders.dart';
 
 /// When an order can no longer be cancelled, the server's reason is shown in
 /// place of the button - and nothing at all when the server gives none.
@@ -39,7 +40,7 @@ void main() {
     await AppHarness.open(
       tester,
       '/orders/FX10248',
-      api: ScreenApi(order: {'cancellation_closed_reason': reason}),
+      api: ScreenApi(order: {...paidOrder, 'cancellation_closed_reason': reason}),
     );
 
     expect(find.text('CANCEL THIS ORDER'), findsOneWidget);

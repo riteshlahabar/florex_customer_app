@@ -32,10 +32,11 @@ Map<String, dynamic> cartJson({int itemCount = 1, int totalPaise = 49900}) => {
 
 Map<String, dynamic> userJson() => {'id': 1, 'name': 'Asha', 'email': 'asha@example.com', 'phone': null};
 
+/// No longer offered; a server that still lists it is ignored.
 const codJson = {'value': 'cod', 'label': 'Cash on delivery'};
 const razorpayJson = {'value': 'razorpay', 'label': 'Online (Razorpay)'};
 
-Map<String, dynamic> quoteJson(int expectedTotalPaise, {List<Map<String, String>> methods = const [codJson]}) => {
+Map<String, dynamic> quoteJson(int expectedTotalPaise, {List<Map<String, String>> methods = const [razorpayJson]}) => {
       'items': [],
       'subtotal': money(expectedTotalPaise),
       'discount': money(0),
