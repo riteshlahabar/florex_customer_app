@@ -36,7 +36,12 @@ Map<String, dynamic> userJson() => {'id': 1, 'name': 'Asha', 'email': 'asha@exam
 const codJson = {'value': 'cod', 'label': 'Cash on delivery'};
 const razorpayJson = {'value': 'razorpay', 'label': 'Online (Razorpay)'};
 
-Map<String, dynamic> quoteJson(int expectedTotalPaise, {List<Map<String, String>> methods = const [razorpayJson]}) => {
+Map<String, dynamic> quoteJson(
+  int expectedTotalPaise, {
+  List<Map<String, String>> methods = const [razorpayJson],
+  bool isTestMode = false,
+}) =>
+    {
       'items': [],
       'subtotal': money(expectedTotalPaise),
       'discount': money(0),
@@ -45,7 +50,33 @@ Map<String, dynamic> quoteJson(int expectedTotalPaise, {List<Map<String, String>
       'total': money(expectedTotalPaise),
       'expected_total_paise': expectedTotalPaise,
       'payment_methods': methods,
+      'payment_test_mode': isTestMode,
     };
+
+/// The `payment` block of a placed order, as the API sends it.
+const paymentJson = <String, dynamic>{
+  'required': true,
+  'test_mode': false,
+  'gateway': 'razorpay',
+  'key_id': 'rzp_test_abc',
+  'razorpay_order_id': 'order_abc',
+  'amount_paise': 298900,
+  'currency': 'INR',
+  'order_number': 'FX10248',
+  'name': 'FLOREX',
+  'prefill': {'name': 'Asha', 'email': 'asha@example.com', 'contact': '+919822001100'},
+  'expires_at': '2026-12-24T18:45:00+05:30',
+};
+
+/// The same block when the server's test mode has settled the order.
+final bypassedPaymentJson = <String, dynamic>{
+  ...paymentJson,
+  'required': false,
+  'test_mode': true,
+  'key_id': null,
+  'razorpay_order_id': null,
+  'expires_at': null,
+};
 
 Map<String, dynamic> orderSummaryJson(String number) =>
     {'order_number': number, 'status': 'placed', 'status_label': 'Placed', 'total': money(49900), 'item_count': 1};

@@ -77,7 +77,7 @@ void main() {
     var quotes = 0;
     when(
       () => checkout.quote(any()),
-    ).thenAnswer((_) async => OrderQuote.fromJson(quoteJson(++quotes == 1 ? 49900 : 59900)));
+    ).thenAnswer((_) async => OrderQuote.fromJson(quoteJson(++quotes == 1 ? 49900 : 59900, isTestMode: true)));
     when(
       () => checkout.place(
         any(),

@@ -65,15 +65,16 @@ void main() {
     expect(find.textContaining('CONFIRMED'), findsNothing);
   }
 
-  testWidgets('an order placed with no gateway to pay through is shown as waiting for payment', (tester) async {
-    final api = ScreenApi();
+  testWidgets('an order the server left unpaid is shown as waiting for payment', (tester) async {
+    final api = ScreenApi(isTestMode: true);
     await open(tester, '/checkout/payment', api);
 
-    await tester.tap(find.textContaining('PLACE ORDER & PAY'));
+    await tester.tap(find.text('PLACE ORDER'));
     await settle(tester);
 
     expect(api.posted['/orders'], containsPair('payment_method', 'razorpay'));
-    expect(find.text('Order placed\nwith love!'), findsOneWidget);
+    expect(find.textContaining('with love'), findsNothing);
+    expect(find.textContaining('Your order is saved but not paid yet'), findsOneWidget);
     expect(find.text('AWAITING PAYMENT'), findsOneWidget);
     expect(find.text('Payment pending'), findsOneWidget);
     expect(find.textContaining('Payment verification'), findsOneWidget);

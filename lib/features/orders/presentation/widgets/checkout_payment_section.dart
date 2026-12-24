@@ -12,8 +12,9 @@ import 'checkout_card.dart';
 /// "03 · Payment method": the online payment the server offers right now.
 ///
 /// It arrives with the quote, so until that lands this says so rather than
-/// guessing. When online payment is not offered, it says that the order cannot
-/// be placed; the order button stays off for the same reason.
+/// guessing. When online payment is not offered, or this app cannot take it, it
+/// says that the order cannot be placed; the order button stays off for the
+/// same reason. In the server's test mode it says no money is taken.
 class CheckoutPaymentSection extends ConsumerWidget {
   const CheckoutPaymentSection({super.key});
 
@@ -27,7 +28,12 @@ class CheckoutPaymentSection extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (method != null) ...[
+          if (method != null && (checkout.quote?.isTestMode ?? false))
+            const NoticeStrip(
+              message: 'Test mode: no payment is asked for and no money will be taken for this order.',
+              tone: NoticeTone.info,
+            )
+          else if (method != null) ...[
             _MethodTile(method: method),
             const SizedBox(height: AppDimens.gapMd),
             Text(

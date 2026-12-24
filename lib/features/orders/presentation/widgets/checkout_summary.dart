@@ -27,7 +27,7 @@ class CheckoutSummary extends StatelessWidget {
   final bool isBusy;
   final CheckoutStep step;
 
-  /// Null while online payment is not offered, which keeps the order button off.
+  /// Null while the order cannot be paid for, which keeps the order button off.
   final PaymentMethod? paymentMethod;
   final VoidCallback onRetry;
   final VoidCallback onPlace;
@@ -80,7 +80,7 @@ class CheckoutSummary extends StatelessWidget {
         const SizedBox(height: AppDimens.gapMd),
         ?failureNotice,
         PrimaryButton(
-          label: 'Place order & pay ${totals.total.display}',
+          label: quote.isTestMode ? 'Place order' : 'Place order & pay ${totals.total.display}',
           height: 50,
           isBusy: isBusy,
           onPressed: step == CheckoutStep.quoted && paymentMethod != null ? onPlace : null,

@@ -9,6 +9,7 @@ import '../domain/order.dart';
 import '../domain/order_parts.dart';
 import '../domain/payment_method.dart';
 import 'current_orders_view_model.dart';
+import 'order_payment_view_model.dart';
 import 'order_providers.dart';
 
 enum CheckoutStep { editing, quoting, quoted, placing, awaitingPayment, done }
@@ -29,7 +30,7 @@ class CheckoutState {
   final OrderQuote? quote;
 
   /// How the order will be paid; null until the first quote, and after a quote
-  /// that offers no online payment.
+  /// this app cannot take the payment for. Nothing is placed without it.
   final PaymentMethod? paymentMethod;
 
   /// Set once placed. It then waits for its verified payment - never shown as
@@ -68,11 +69,38 @@ class CheckoutViewModel extends Notifier<CheckoutState> {
         step: CheckoutStep.quoted,
         details: details,
         quote: quote,
-        paymentMethod: quote.onlinePayment,
+        // In test mode the server settles the order itself. Otherwise an order
+        // this app cannot take the payment for must never be placed.
+        paymentMethod: quote.isTestMode || ref.read(paymentGatewayProvider).isReady ? quote.onlinePayment : null,
       );
     } catch (error) {
+      if (!ref.mounted) return;
       state = state.copyWith(step: CheckoutStep.editing, failure: const ErrorMapper().map(error));
     }
+  }
+
+  /// The order button: prices the order once more and places it at once, unless
+  /// the total is no longer the one on screen. Then the customer sees the new
+  /// total and has to agree to it first, as for a PRICE_CHANGED answer.
+  Future<void> confirmAndPay(CheckoutDetails details) async {
+    final shown = state.quote;
+    if (shown == null || state.step != CheckoutStep.quoted) return;
+
+    await requestQuote(details);
+    if (!ref.mounted) return;
+    final fresh = state.quote;
+    if (fresh == null) return;
+    if (fresh.expectedTotalPaise == shown.expectedTotalPaise) return placeAndPay();
+
+    final (expected, actual) = (shown.totals.total, fresh.totals.total);
+    state = state.copyWith(
+      failure: PriceChangedFailure(
+        'The total has changed from ${expected.display} to ${actual.display}. '
+        'Please check the new total and place the order again.',
+        expected: expected,
+        actual: actual,
+      ),
+    );
   }
 
   Future<void> placeAndPay() async {
@@ -81,6 +109,8 @@ class CheckoutViewModel extends Notifier<CheckoutState> {
     final method = state.paymentMethod;
     if (details == null || quote == null || method == null || state.step != CheckoutStep.quoted) return;
 
+    // Leaving the screen now must not lose an order the server is placing.
+    final keepAlive = ref.keepAlive();
     state = state.copyWith(step: CheckoutStep.placing);
     try {
       final order = await ref
@@ -91,7 +121,7 @@ class CheckoutViewModel extends Notifier<CheckoutState> {
       ref.invalidate(cartViewModelProvider);
       ref.invalidate(currentOrdersViewModelProvider);
       state = state.copyWith(step: CheckoutStep.awaitingPayment, order: order);
-      await ref.read(paymentGatewayProvider).pay(order);
+      await ref.read(orderPaymentViewModelProvider(order.orderNumber).notifier).start(order.paymentRequest);
       state = state.copyWith(step: CheckoutStep.done);
     } on PriceChangedFailure catch (failure) {
       // Re-quote so the customer sees, and confirms, the new figures.
@@ -106,6 +136,8 @@ class CheckoutViewModel extends Notifier<CheckoutState> {
       }
       final step = state.order == null ? CheckoutStep.quoted : CheckoutStep.awaitingPayment;
       state = state.copyWith(step: step, failure: const ErrorMapper().map(error));
+    } finally {
+      keepAlive.close();
     }
   }
 

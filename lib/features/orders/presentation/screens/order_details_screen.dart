@@ -19,9 +19,10 @@ import '../../../catalog/presentation/widgets/write_review_button.dart';
 import '../../domain/order.dart';
 import '../order_view_models.dart';
 import '../widgets/order_cancellation.dart';
+import '../widgets/order_payment_panel.dart';
 import '../widgets/order_timeline.dart';
 
-/// One order: its timeline, its facts, its lines, and cancelling it.
+/// One order: paying for it, its timeline, facts and lines, and cancelling it.
 ///
 /// Status wording is always the server's `status_label`, so an order that is
 /// only awaiting confirmation never reads as confirmed.
@@ -60,6 +61,7 @@ class _Body extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(17, 17, 17, AppDimens.gapXl),
         children: [
           _Hero(order: _order),
+          OrderPaymentPanel(order: _order),
           const SizedBox(height: AppDimens.gapXl),
           if (_order.rejectionReason case final String reason)
             NoticeStrip(message: reason, tone: NoticeTone.error),

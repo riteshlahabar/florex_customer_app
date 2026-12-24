@@ -15,8 +15,10 @@ import '../../../app/presentation/router/app_routes.dart';
 import '../../domain/order.dart';
 import '../order_view_models.dart';
 import '../widgets/order_next_steps.dart';
+import '../widgets/order_payment_panel.dart';
+import '../widgets/order_placed_hero.dart';
 
-/// "Order placed with love": the confirmation screen.
+/// The screen after placing an order, paid or not.
 ///
 /// It reads the order back from the server rather than trusting what the app
 /// just sent, and it shows the real payment state. An order awaiting
@@ -63,7 +65,8 @@ class _Body extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
         padding: const EdgeInsets.fromLTRB(AppDimens.gutter, 0, AppDimens.gutter, AppDimens.gapXxl),
         children: [
-          const _SuccessHero(),
+          OrderPlacedHero(order: order),
+          OrderPaymentPanel(order: order),
           const SizedBox(height: AppDimens.gapXl),
           _OrderCard(order: order),
           const SizedBox(height: AppDimens.gapXl),
@@ -71,8 +74,10 @@ class _Body extends StatelessWidget {
           const SizedBox(height: AppDimens.gapMd),
           _DeliveryCard(order: order),
           const SizedBox(height: AppDimens.gapXl),
-          const OrderNextSteps(),
-          const SizedBox(height: AppDimens.gapXl),
+          if (order.payment.isPaid || order.isAwaitingPayment) ...[
+            OrderNextSteps(isPaid: order.payment.isPaid),
+            const SizedBox(height: AppDimens.gapXl),
+          ],
           PrimaryButton(
             label: 'View my orders',
             icon: Icons.receipt_long_outlined,
@@ -84,53 +89,6 @@ class _Body extends StatelessWidget {
             onPressed: () => context.go(Routes.shop),
           ),
         ],
-      );
-}
-
-/// "Order placed", never "order confirmed".
-///
-/// An order is confirmed only by its verified payment, so this screen says only
-/// what is true the moment it appears - the order exists. Its real state is the
-/// status pill below (business rule 5).
-class _SuccessHero extends StatelessWidget {
-  const _SuccessHero();
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.fromLTRB(AppDimens.gapLg, AppDimens.gapXxl, AppDimens.gapLg, AppDimens.gapXl),
-        child: Column(
-          children: [
-            Text(
-              'A LITTLE JOY IS ON ITS WAY',
-              style: AppText.kicker,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AppDimens.gapLg),
-            Container(
-              width: 62,
-              height: 62,
-              alignment: Alignment.center,
-              decoration: const BoxDecoration(
-                color: AppColors.blush,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.check, size: 30, color: AppColors.plum),
-            ),
-            const SizedBox(height: AppDimens.gapLg),
-            Text(
-              'Order placed\nwith love!',
-              style: AppText.h1,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AppDimens.gapMd),
-            Text(
-              'Thank you for choosing FLOREX. Your flowers are one step closer '
-              'to making someone smile.',
-              style: AppText.bodySmall,
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
       );
 }
 

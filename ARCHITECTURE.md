@@ -40,7 +40,7 @@ overriding one provider.
 | Seam | Interface | Current binding | Replace with |
 |---|---|---|---|
 | Push token | `PushTokenProvider` | `NoPushTokenProvider` | FCM implementation |
-| Payment | `PaymentGateway` | `UnavailablePaymentGateway` | Razorpay implementation (backend `/payments` routes are not built yet) |
+| Payment | `PaymentGateway` | `UnavailablePaymentGateway` | Razorpay implementation: one class, bound in `paymentGatewayProvider` (see Payment) |
 
 ## Navigation
 
@@ -93,12 +93,38 @@ and the token deleted. Every cart action returns the whole cart from the server.
 
 `CheckoutViewModel`: editing → quoting → quoted → placing → awaitingPayment → done.
 Every order is prepaid online. Checkout uses `razorpay` from the quote's
-`payment_methods` and ignores anything else listed; without it the customer is told
-online payment is not available and the order button is off.
-A placed order goes to `PaymentGateway.pay`. If that fails, or no gateway is bound yet,
-the order stays unpaid and the order placed screen shows the server's payment status.
-The quoted `expected_total_paise` is sent when placing; a 409 PRICE_CHANGED
-triggers a re-quote, and the failure is kept so the customer confirms the new total.
+`payment_methods` and ignores anything else listed. Without it, or when the quote is
+not in test mode and `PaymentGateway.isReady` is false, the customer is told online
+payment is not available and the order button is off: an order the app cannot take
+the payment for is never placed.
+The order button takes a fresh quote and places at once. If that total is not the one
+on screen, or the server answers 409 PRICE_CHANGED, nothing is placed and the customer
+confirms the new total first.
+
+## Payment
+
+The server decides everything: the app opens the gateway and then asks.
+`OrderPaymentViewModel` (one per order number) runs it for checkout and for Pay now on
+the order placed and order details screens (`OrderPaymentPanel`). It is not
+auto-disposed, so an order being checked is not offered Pay now again on another screen.
+
+1. `POST /orders` and `POST /orders/{number}/pay` return the order with `payment`
+   (`Order.paymentRequest`).
+2. `required` false: the server's test mode (`RAZORPAY_BYPASS`), or already paid. The
+   gateway is skipped and the order is read back from the server. Checkout says that no
+   money is taken when the quote has `payment_test_mode`.
+3. `required` true: `PaymentGateway.pay` opens the window with `PaymentCheckout`. If the
+   server sent no Razorpay order, Pay now stays.
+4. `PaymentReceipt` goes to `POST /payments/verify`. `PaymentCancelled`, `PaymentFailed`
+   or a gateway that throws: `GET /payments/{number}` says whether it is unpaid.
+5. `PAYMENT_PENDING` or a lost connection after paying: phase `checking`. The status is
+   asked again on `checkDelays` (about seven minutes) and by "Check again"; Pay now is
+   not offered. A receipt the server has not answered yet is sent again.
+6. `ORDER_ALREADY_PAID`, `ORDER_EXPIRED`, `ORDER_CANCELLED`, `ORDER_NOT_PAYABLE`: Pay now
+   goes and the order is reloaded.
+
+The checking state lives in memory. After an app restart Pay now is offered again; the
+server looks for an earlier payment before it opens a new one.
 
 ## Configuration
 

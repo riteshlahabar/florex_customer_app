@@ -21,10 +21,9 @@ import '../widgets/checkout_summary.dart';
 
 /// "Secure Checkout": review, then place the order and pay online.
 ///
-/// The totals shown are the server's quote, and that quote's figure is sent
-/// back when placing - if the price moved the server answers PRICE_CHANGED,
-/// the quote is refreshed and the customer confirms the new total. The app
-/// never decides that payment succeeded.
+/// The totals shown are the server's quote. If the total has moved by the time
+/// the order is placed, the customer sees the new one and confirms it first.
+/// The app never decides that payment succeeded.
 class CheckoutScreen extends ConsumerStatefulWidget {
   const CheckoutScreen({super.key});
 
@@ -56,17 +55,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   Future<void> _place() async {
     final checkout = ref.read(checkoutViewModelProvider.notifier);
 
-    // Re-quote first, and wait for it: the note the customer just typed goes
-    // out with the order, and the price is confirmed one last time before
-    // anything is placed. Placing before the quote lands would be refused by
-    // the view-model, which only places from a quoted state.
+    // The note the customer just typed goes out with the order.
     ref.read(checkoutDraftProvider.notifier).setInstructions(_instructions.text);
     final details = ref.read(checkoutDraftProvider).toDetails();
     if (details == null) return;
 
-    await checkout.requestQuote(details);
-    if (!mounted) return;
-    await checkout.placeAndPay();
+    await checkout.confirmAndPay(details);
     if (!mounted) return;
 
     final state = ref.read(checkoutViewModelProvider);

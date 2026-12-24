@@ -5,15 +5,17 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
 
-/// "What happens next?" on the order placed screen: the payment comes first.
+/// "What happens next?" on the order placed screen: an unpaid order is paid first.
 class OrderNextSteps extends StatelessWidget {
-  const OrderNextSteps({super.key});
+  const OrderNextSteps({required this.isPaid, super.key});
 
-  static const _steps = [
-    'Payment verification by FLOREX',
-    'Order preparation and confirmation',
-    'Delivery in your selected time slot',
-  ];
+  final bool isPaid;
+
+  List<String> get _steps => [
+        if (!isPaid) 'Payment verification by FLOREX',
+        'Order preparation and confirmation',
+        'Delivery in your selected time slot',
+      ];
 
   @override
   Widget build(BuildContext context) => FlorexCard(

@@ -1,8 +1,58 @@
 import 'package:customer_florex_app/core/network/api_response.dart';
 
+import 'fake_adapter.dart';
 import 'fixtures.dart';
 
 /// The order list and tracking answers for `ScreenApi`, as the API sends them.
+
+/// An order still waiting for its payment.
+final unpaidOrder = {
+  'order_number': 'FX10248',
+  'status': 'awaiting_confirmation',
+  'status_label': 'Awaiting payment',
+  'total': money(298900),
+  'item_count': 2,
+  'payment_status': 'pending',
+  'payment_status_label': 'Payment pending',
+  'payment_method': 'razorpay',
+  'payment_method_label': 'Online (Razorpay)',
+  'is_awaiting_confirmation': true,
+  'is_awaiting_payment': true,
+  'is_cancellable': true,
+  'can_request_cancellation': false,
+  'cancellation_requested_on': null,
+  'placed_on': '12-12-2026 10:30',
+  'delivery_date': '24-12-2026',
+  'delivery': {'date': '24-12-2026', 'slot': 'Morning (9 AM - 12 PM)'},
+  'recipient': {
+    'name': 'Priya Deshmukh',
+    'full_address': 'Flat 12, Shanti Residency',
+    'area': 'Gangapur Road',
+    'city': 'Nashik',
+    'district': 'Nashik',
+    'state': 'Maharashtra',
+    'pincode': '422013',
+  },
+  'coupon': {'code': 'FESTIVE20'},
+  'items': [orderLine],
+  'totals': orderTotals,
+};
+
+final orderLine = {
+  'product_name': 'Red Roses and White Lilies Premium Bouquet',
+  'variant_name': 'Two dozen stems',
+  'quantity': 2,
+  'unit_price': money(149900),
+  'line_total': money(299800),
+};
+
+final orderTotals = {
+  'subtotal': money(299800),
+  'discount': money(10000),
+  'delivery_charge': money(9900),
+  'tax': money(4500),
+  'total': money(298900),
+};
 
 /// Changes to the unpaid order once its payment is verified.
 const paidOrder = {
