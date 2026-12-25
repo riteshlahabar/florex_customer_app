@@ -1,13 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/error/failure.dart';
+import '../../../core/presentation/async_value_x.dart';
 import '../../../core/presentation/mutation.dart';
+import '../../auth/presentation/price_access_providers.dart';
 import '../domain/cart.dart';
 import '../domain/cart_repository.dart';
 import 'cart_providers.dart';
 
-/// The cart screen and the cart badge. Every mutation returns the server's
-/// whole cart, so the state is always exactly what the server holds.
+/// The cart screen and the cart badge. Only an approved customer has a cart;
+/// anyone else holds an empty one and nothing is asked of the server. Every
+/// mutation returns the server's whole cart, so the state is always exactly
+/// what the server holds.
 /// Actions return a [Failure] (or null) instead of replacing the cart with
 /// an error, so a refused coupon does not blank the screen.
 class CartViewModel extends AsyncNotifier<Cart> {
@@ -16,7 +20,16 @@ class CartViewModel extends AsyncNotifier<Cart> {
   CartRepository get _repo => ref.read(cartRepositoryProvider);
 
   @override
-  Future<Cart> build() => ref.watch(cartRepositoryProvider).get(pincode: _pincode);
+  Future<Cart> build() async {
+    final repository = ref.watch(cartRepositoryProvider);
+    final merger = ref.watch(cartMergerProvider);
+    await ref.watchPriceScope();
+    if (!ref.read(priceAccessProvider).isOpen) return const Cart.empty();
+
+    // Quiet when it fails: the token is kept, and the next load tries again.
+    await runMutation(merger.mergeGuestCart);
+    return repository.get(pincode: _pincode);
+  }
 
   /// Includes the delivery charge for [pincode] in the totals preview.
   Future<Failure?> previewDeliveryTo(String? pincode) {
@@ -37,13 +50,18 @@ class CartViewModel extends AsyncNotifier<Cart> {
 
   Future<Failure?> removeCoupon() => _apply(_repo.removeCoupon);
 
-  Future<Failure?> _apply(Future<Cart> Function() action) => runMutation(() async {
-        final cart = await action();
-        if (ref.mounted) state = AsyncData(cart);
-      });
+  Future<Failure?> _apply(Future<Cart> Function() action) {
+    // This build's own ref: once the session changes it is unmounted, and the
+    // late answer must not put the last customer's cart back.
+    final ref = this.ref;
+    return runMutation(() async {
+      final cart = await action();
+      if (ref.mounted) state = AsyncData(cart);
+    });
+  }
 }
 
 final cartViewModelProvider = AsyncNotifierProvider<CartViewModel, Cart>(CartViewModel.new);
 
 /// The header badge: number of items, 0 while loading or on error.
-final cartCountProvider = Provider<int>((ref) => ref.watch(cartViewModelProvider).value?.totals.itemCount ?? 0);
+final cartCountProvider = Provider<int>((ref) => ref.watch(cartViewModelProvider).currentValue?.totals.itemCount ?? 0);

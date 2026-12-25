@@ -1,4 +1,6 @@
+import 'package:customer_florex_app/core/network/approval_signal.dart';
 import 'package:customer_florex_app/core/network/interceptors/app_headers_interceptor.dart';
+import 'package:customer_florex_app/core/network/interceptors/approval_interceptor.dart';
 import 'package:customer_florex_app/core/network/interceptors/auth_interceptor.dart';
 import 'package:customer_florex_app/core/network/interceptors/cart_token_interceptor.dart';
 import 'package:customer_florex_app/core/network/interceptors/refresh_interceptor.dart';
@@ -24,6 +26,7 @@ class TestHttp {
       AppHeadersInterceptor(appVersion: '1.0.0', platform: 'android'),
       AuthInterceptor(sessions),
       CartTokenInterceptor(cartTokens),
+      ApprovalInterceptor(approval),
       RefreshInterceptor(
         dio: dio,
         refresher: refresher?.call(sessions) ?? ApiTokenRefresher(bareDio: bare, sessions: sessions),
@@ -35,6 +38,7 @@ class TestHttp {
 
   final FakeAdapter adapter;
   final InMemorySecureStore store;
+  final ApprovalRequiredSignal approval = ApprovalRequiredSignal();
   final SessionExpirySignal expiry = SessionExpirySignal();
   late final SessionStore sessions;
   late final CartTokenStore cartTokens;

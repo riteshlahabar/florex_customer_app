@@ -5,8 +5,8 @@ import 'api_client.dart';
 import 'api_response.dart';
 import 'file_upload_client.dart';
 
-/// [ApiClient] and [FileUploadClient] over Dio. Headers, auth, the cart token
-/// and token refresh are interceptors added when the Dio instance is built
+/// [ApiClient] and [FileUploadClient] over Dio. Headers, auth, the old
+/// cart token and token refresh are interceptors added when the Dio instance is built
 /// (see `core_providers`).
 class DioApiClient implements ApiClient, FileUploadClient {
   DioApiClient(this._dio, {this._mapper = const ErrorMapper()});

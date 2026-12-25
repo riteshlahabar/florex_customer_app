@@ -4,7 +4,7 @@ import '../../../../core/presentation/widgets/florex_buttons.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../otp_view_model.dart';
+import '../otp_state.dart';
 
 /// The resend control and its countdown.
 ///

@@ -142,6 +142,7 @@ void main() {
     '/current-order': 'LATEST UPDATE',
     '/account': 'Personal details',
     '/account/profile': 'Personal details',
+    '/account/approval': 'Account approved',
     '/account/addresses': 'Delivery address',
     '/account/notifications': 'Recent notifications',
     '/account/help': 'Frequently asked questions',
@@ -168,10 +169,10 @@ void main() {
 
         testWidgets('the sign-in code step', (tester) async {
           await open(tester, '/sign-in', size: size, scale: scale);
-          await tester.enterText(find.byType(TextField), 'priya@example.com');
-          await tester.tap(find.text('SEND CODE'));
+          await tester.enterText(find.byType(TextField), '9876543210');
+          await tester.tap(find.text('SEND CODE ON WHATSAPP'));
           await settle(tester);
-          expect(find.text('Check your email'), findsOneWidget);
+          expect(find.text('Check your WhatsApp'), findsOneWidget);
           await inspect(tester, scale: scale);
           await drain(tester);
         });

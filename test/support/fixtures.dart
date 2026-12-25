@@ -30,7 +30,27 @@ Map<String, dynamic> cartJson({int itemCount = 1, int totalPaise = 49900}) => {
       'has_unavailable_items': false,
     };
 
-Map<String, dynamic> userJson() => {'id': 1, 'name': 'Asha', 'email': 'asha@example.com', 'phone': null};
+/// A customer FLOREX has approved, as `UserResource` sends one.
+Map<String, dynamic> userJson() => {
+      'id': 1,
+      'name': 'Asha',
+      'email': 'asha@example.com',
+      'phone': '9876543210',
+      'customer_type': 'individual',
+      'business_name': null,
+      'gstin': null,
+      'approval_status': 'approved',
+      'approval_message': 'Your account is approved.',
+      'approval_note': null,
+    };
+
+/// The same customer, not approved: what differs in each status.
+Map<String, dynamic> closedUserJson(String status, {String? note}) => {
+      ...userJson(),
+      'approval_status': status,
+      'approval_message': 'Server message for $status.',
+      'approval_note': note,
+    };
 
 /// No longer offered; a server that still lists it is ignored.
 const codJson = {'value': 'cod', 'label': 'Cash on delivery'};

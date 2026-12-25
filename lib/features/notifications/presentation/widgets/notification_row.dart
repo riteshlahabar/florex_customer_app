@@ -27,6 +27,7 @@ class NotificationRow extends ConsumerWidget {
       'orders' => Routes.orders,
       'wishlist' => Routes.wishlist,
       'cart' => Routes.cart,
+      'account' => Routes.approval,
       'shop' || 'products' => Routes.shop,
       _ => null,
     };
@@ -37,6 +38,7 @@ class NotificationRow extends ConsumerWidget {
         'delivery' || 'delivery_scheduled' => Icons.local_shipping_outlined,
         'payment' || 'payment_received' => Icons.payments_outlined,
         'promotion' => Icons.local_offer_outlined,
+        final String event when event.startsWith('account') => Icons.verified_user_outlined,
         _ => Icons.local_florist_outlined,
       };
 

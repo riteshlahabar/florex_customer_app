@@ -16,6 +16,7 @@ class ProductVariants extends StatelessWidget {
     required this.variants,
     required this.selectedId,
     required this.onSelect,
+    this.closedPriceLabel,
     this.label = 'Choose your bouquet',
     super.key,
   });
@@ -23,6 +24,9 @@ class ProductVariants extends StatelessWidget {
   final List<ProductVariant> variants;
   final int? selectedId;
   final ValueChanged<ProductVariant> onSelect;
+
+  /// Stands where the prices would be for whoever may not see them.
+  final String? closedPriceLabel;
   final String label;
 
   @override
@@ -49,6 +53,7 @@ class ProductVariants extends StatelessWidget {
           itemBuilder: (_, i) => _VariantTile(
             variant: variants[i],
             isSelected: variants[i].id == selectedId,
+            closedPriceLabel: closedPriceLabel,
             onTap: () => onSelect(variants[i]),
           ),
         ),
@@ -58,10 +63,16 @@ class ProductVariants extends StatelessWidget {
 }
 
 class _VariantTile extends StatelessWidget {
-  const _VariantTile({required this.variant, required this.isSelected, required this.onTap});
+  const _VariantTile({
+    required this.variant,
+    required this.isSelected,
+    required this.closedPriceLabel,
+    required this.onTap,
+  });
 
   final ProductVariant variant;
   final bool isSelected;
+  final String? closedPriceLabel;
   final VoidCallback onTap;
 
   @override
@@ -107,21 +118,29 @@ class _VariantTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 3),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  switch (variant.price) {
-                    _ when !variant.isInStock => 'Out of Stock',
-                    final price? => variant.unit.price(price),
-                    null => '—',
-                  },
-                  style: AppText.caption.copyWith(
-                    color: variant.isInStock ? AppColors.plum : AppColors.danger,
-                    fontWeight: FontWeight.w700,
+              if (closedPriceLabel case final String label when variant.isInStock)
+                Text(
+                  label,
+                  style: AppText.micro.copyWith(color: AppColors.plum),
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                )
+              else
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    switch (variant.price) {
+                      _ when !variant.isInStock => 'Out of Stock',
+                      final price? => variant.unit.price(price),
+                      null => '—',
+                    },
+                    style: AppText.caption.copyWith(
+                      color: variant.isInStock ? AppColors.plum : AppColors.danger,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    maxLines: 1,
                   ),
-                  maxLines: 1,
                 ),
-              ),
             ],
           ),
         ),

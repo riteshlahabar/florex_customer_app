@@ -1,6 +1,6 @@
 import 'cart.dart';
 
-/// The cart, for guests and signed-in customers alike. [pincode] adds the
+/// The cart of an approved customer; the server refuses anyone else. [pincode] adds the
 /// delivery charge to the totals preview.
 abstract interface class CartRepository {
   Future<Cart> get({String? pincode});
@@ -12,8 +12,9 @@ abstract interface class CartRepository {
   Future<Cart> removeCoupon();
 }
 
-/// Folds the guest cart into the customer's after sign-in. Separate from
-/// [CartRepository] because only the sign-in flow needs it.
+/// Folds the cart an older app version built for a guest into the customer's,
+/// if this device still holds one. Separate from [CartRepository] because only
+/// the first load needs it.
 abstract interface class CartMerger {
   Future<void> mergeGuestCart();
 }

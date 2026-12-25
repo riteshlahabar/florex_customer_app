@@ -3,8 +3,9 @@ import '../../../core/storage/cart_token_store.dart';
 import '../domain/cart.dart';
 import '../domain/cart_repository.dart';
 
-/// The guest token travels in `X-Cart-Token` (CartTokenInterceptor), so this
-/// class only shapes requests and parses carts.
+/// The token of an older app's guest cart travels in `X-Cart-Token`, on the
+/// merge only (CartTokenInterceptor), so this class only shapes requests and
+/// parses carts.
 class CartRepositoryImpl implements CartRepository, CartMerger {
   CartRepositoryImpl(this._api, this._tokens);
 

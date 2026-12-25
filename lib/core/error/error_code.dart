@@ -8,7 +8,8 @@ abstract final class ErrorCode {
   static const rateLimited = 'RATE_LIMITED';
   static const serverError = 'SERVER_ERROR';
   static const serviceUnavailable = 'SERVICE_UNAVAILABLE';
-  /// Email sign-in: FLOREX generates the code and emails it.
+
+  /// Sign-in: FLOREX generates the code and sends it on WhatsApp.
   static const otpInvalid = 'OTP_INVALID';
   static const otpExpired = 'OTP_EXPIRED';
   static const otpAttemptsExceeded = 'OTP_ATTEMPTS_EXCEEDED';
@@ -17,6 +18,10 @@ abstract final class ErrorCode {
   static const otpThrottled = 'OTP_THROTTLED';
 
   static const customerDisabled = 'CUSTOMER_DISABLED';
+
+  /// Prices, the cart and ordering need a customer FLOREX has approved.
+  static const approvalRequired = 'APPROVAL_REQUIRED';
+
   static const pinNotServiceable = 'PIN_NOT_SERVICEABLE';
   static const dateNotEligible = 'DATE_NOT_ELIGIBLE';
   static const slotUnavailable = 'SLOT_UNAVAILABLE';

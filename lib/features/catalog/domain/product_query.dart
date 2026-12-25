@@ -11,6 +11,9 @@ enum ProductSort {
 
   const ProductSort(this.value);
   final String value;
+
+  /// Offered only to whoever may see prices: the server ignores it otherwise.
+  bool get isByPrice => this == priceLow || this == priceHigh;
 }
 
 /// Filters for `GET /products`. A value type, so it can key a provider family.

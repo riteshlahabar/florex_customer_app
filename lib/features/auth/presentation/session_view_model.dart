@@ -4,19 +4,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/core_providers.dart';
 import '../../../core/error/failure.dart';
-import '../../cart/presentation/cart_view_model.dart';
+import '../../../core/presentation/mutation.dart';
 import '../../notifications/presentation/notification_providers.dart';
-import '../domain/sign_in_mode.dart';
+import '../domain/sign_up_details.dart';
 import '../domain/user.dart';
 import 'auth_providers.dart';
 
 /// Who is signed in: `null` for a guest. The single source of truth for auth
-/// state; screens watch this and never read the token store.
+/// state and the approval status; screens watch this and never read the token
+/// store.
 class SessionViewModel extends AsyncNotifier<User?> {
+  Future<Failure?>? _refreshing;
+
   @override
   Future<User?> build() async {
     final expiry = ref.watch(sessionExpiryProvider).stream.listen((_) => state = const AsyncData(null));
     ref.onDispose(expiry.cancel);
+    // The server just said this customer is not approved: ask what changed.
+    final refused = ref.watch(approvalRequiredSignalProvider).stream.listen((_) => refreshUser());
+    ref.onDispose(refused.cancel);
 
     final auth = ref.watch(authRepositoryProvider);
     if (!await auth.hasSession()) return null;
@@ -28,19 +34,15 @@ class SessionViewModel extends AsyncNotifier<User?> {
     }
   }
 
-  /// Exchanges a verified one-time code for a session.
+  /// Exchanges a one-time code for a session. Throws the [Failure] of a refused
+  /// code and leaves the current state alone.
   ///
-  /// [email] must be the address the code was emailed to; the server checks
-  /// the pair and issues the session for its own verified address, not for
-  /// whatever this call claims.
-  Future<void> signIn({required String email, required String code, required SignInMode mode, String? name}) async {
-    state = const AsyncLoading();
-    state = await AsyncValue.guard(() async {
-      final user = await ref.read(authRepositoryProvider).verifyOtp(email: email, code: code, mode: mode, name: name);
-      await ref.read(postSignInTasksProvider).run();
-      ref.invalidate(cartViewModelProvider);
-      return user;
-    });
+  /// [phone] must be the number the code was sent to; the server checks the
+  /// pair and issues the session for its own verified number.
+  Future<void> signIn({required String phone, required String code, SignUpDetails? signUp}) async {
+    final user = await ref.read(authRepositoryProvider).verifyOtp(phone: phone, code: code, signUp: signUp);
+    state = AsyncData(user);
+    await ref.read(postSignInTasksProvider).run();
   }
 
   Future<void> signOut() async {
@@ -52,7 +54,25 @@ class SessionViewModel extends AsyncNotifier<User?> {
       // leave the customer signed in on this device.
     }
     state = const AsyncData(null);
-    ref.invalidate(cartViewModelProvider);
+  }
+
+  /// Asks the server for the customer again, so an approval given meanwhile is
+  /// noticed. Calls made while one is travelling share its answer.
+  Future<Failure?> refreshUser() => _refreshing ??= _refreshUser().whenComplete(() => _refreshing = null);
+
+  Future<Failure?> _refreshUser() async {
+    if (state.hasError) {
+      // The saved session could not be read earlier (no connection): try again.
+      ref.invalidateSelf();
+      return null;
+    }
+    final before = state.value;
+    if (before == null) return null;
+    return runMutation(() async {
+      final user = await ref.read(profileRepositoryProvider).me();
+      // A sign-out or a profile save that finished meanwhile is newer.
+      if (ref.mounted && identical(state.value, before)) state = AsyncData(user);
+    });
   }
 
   /// After a profile edit.

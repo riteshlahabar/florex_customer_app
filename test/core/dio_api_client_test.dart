@@ -1,6 +1,8 @@
+import 'package:customer_florex_app/core/error/error_code.dart';
 import 'package:customer_florex_app/core/error/failure.dart';
 import 'package:customer_florex_app/core/network/dio_api_client.dart';
 import 'package:customer_florex_app/core/network/token_refresher.dart';
+import 'package:customer_florex_app/core/storage/cart_token_store.dart';
 import 'package:customer_florex_app/core/storage/session_store.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,29 +52,70 @@ void main() {
     );
   });
 
-  test('a guest cart token is stored from the response and sent back on cart calls only', () async {
+  test('an old guest cart token is sent on the merge only', () async {
     final token = 'A' * 40;
     final http = TestHttp({
-      'GET /cart': (_) => FakeReply(200, envelope({}), headers: {'X-Cart-Token': token}),
+      'GET /cart': (_) => FakeReply(200, envelope({})),
+      'POST /cart/merge': (_) => FakeReply(200, envelope({})),
       'GET /products': (_) => FakeReply(200, envelope([])),
     });
+    await http.store.write(SecureCartTokenStore.key, token);
     final api = DioApiClient(http.dio);
 
-    await api.get('/cart');
+    await api.post('/cart/merge');
     await api.get('/cart');
     await api.get('/products');
 
-    expect(await http.cartTokens.read(), token);
-    expect(http.adapter.requests[1].headers['X-Cart-Token'], token);
-    expect(http.adapter.requests[2].headers.containsKey('X-Cart-Token'), isFalse);
+    expect(http.adapter.requests.map((request) => request.headers['X-Cart-Token']), [token, null, null]);
   });
 
-  test('a malformed cart token is not stored', () async {
-    final http = TestHttp({'GET /cart': (_) => FakeReply(200, envelope({}), headers: {'X-Cart-Token': 'short'})});
+  test('a cart token in a response is not stored: there is no guest cart any more', () async {
+    final http = TestHttp({
+      'GET /cart': (_) => FakeReply(200, envelope({}), headers: {'X-Cart-Token': 'A' * 40}),
+    });
 
     await DioApiClient(http.dio).get('/cart');
 
     expect(await http.cartTokens.read(), isNull);
+  });
+
+  const notApproved = FakeReply(403, {'error': {'code': 'APPROVAL_REQUIRED', 'message': 'Waiting for approval.'}});
+
+  test('APPROVAL_REQUIRED is reported and still reaches the caller', () async {
+    final http = TestHttp({
+      'GET /cart': (_) => notApproved,
+      'GET /orders/FX1': (_) => const FakeReply(403, {'error': {'code': 'FORBIDDEN', 'message': 'No.'}}),
+    });
+    var reported = 0;
+    http.approval.stream.listen((_) => reported++);
+    final api = DioApiClient(http.dio);
+
+    await expectLater(
+      api.get('/cart'),
+      throwsA(isA<BusinessRuleFailure>().having((f) => f.code, 'code', ErrorCode.approvalRequired)),
+    );
+    await expectLater(api.get('/orders/FX1'), throwsA(isA<Failure>()));
+
+    expect(reported, 1, reason: 'only an approval refusal is reported');
+  });
+
+  test('a call replayed after a refresh and then refused for approval is reported once', () async {
+    final http = TestHttp(
+      {
+        'GET /cart': (request) => request.headers['Authorization'] == 'Bearer new-token'
+            ? notApproved
+            : const FakeReply(401, {'error': {'code': 'UNAUTHENTICATED', 'message': 'x'}}),
+      },
+      refresher: CountingRefresher.new,
+    );
+    await http.sessions.save(const StoredSession(token: 'old-token'));
+    var reported = 0;
+    http.approval.stream.listen((_) => reported++);
+
+    await expectLater(DioApiClient(http.dio).get('/cart'), throwsA(isA<BusinessRuleFailure>()));
+    await Future<void>.delayed(Duration.zero);
+
+    expect(reported, 1);
   });
 
   FakeReply guarded(RequestOptions request) => request.headers['Authorization'] == 'Bearer new-token'

@@ -13,8 +13,9 @@ class RegisteredField {
   final GlobalKey? anchor;
 }
 
-/// Fields register themselves here in build order, so "the first invalid
-/// field" means the first one down the screen.
+/// Fields register themselves here. "The first invalid field" is the first one
+/// down the screen, not the first to register: a field that appears later (a
+/// business name, once Business is chosen) may sit above older ones.
 class FieldRegistry {
   final List<RegisteredField> _fields = [];
 
@@ -25,10 +26,16 @@ class FieldRegistry {
   void unregister(RegisteredField field) => _fields.remove(field);
 
   RegisteredField? get firstInvalid {
-    for (final field in _fields) {
-      if (field.state.currentState?.hasError ?? false) return field;
-    }
-    return null;
+    final invalid = [
+      for (final field in _fields)
+        if (field.state.currentState?.hasError ?? false) (field: field, top: _topOf(field)),
+    ]..sort((a, b) => a.top.compareTo(b.top));
+    return invalid.firstOrNull?.field;
+  }
+
+  static double _topOf(RegisteredField field) {
+    final box = field.state.currentContext?.findRenderObject();
+    return box is RenderBox && box.hasSize ? box.localToGlobal(Offset.zero).dy : double.infinity;
   }
 }
 

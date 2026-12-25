@@ -10,11 +10,8 @@ import '../../../app/presentation/router/app_routes.dart';
 
 /// The first screen: the brand, then a way in or a way past.
 ///
-/// Both buttons lead to the same place. There is one flow for signing in and
-/// signing up (an address FLOREX has not seen becomes a new customer), so a
-/// separate "create account" destination would be the same screen under a
-/// different name - the mockup's two buttons are kept because the words help
-/// a first-time customer, not because the paths differ.
+/// Login asks for the mobile number only; Create account also asks for the
+/// details FLOREX needs to approve a new customer.
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
@@ -40,7 +37,7 @@ class WelcomeScreen extends StatelessWidget {
                   const SizedBox(height: AppDimens.gapMd),
                   Text(
                     'Pre-book a bouquet for the date and time you want it delivered. '
-                    'Sign in with your email address - no password to remember.',
+                    'Sign in with your mobile number - no password to remember.',
                     style: AppText.bodySmall,
                   ),
                 ],

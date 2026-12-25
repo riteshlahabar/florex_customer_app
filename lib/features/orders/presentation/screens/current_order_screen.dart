@@ -123,7 +123,7 @@ class _Guest extends StatelessWidget {
             icon: Icons.lock_outline,
             title: 'Sign in to track your order',
             message: 'Your orders are kept with your FLOREX profile. Sign in with your '
-                'email and we will send you a one-time code.',
+                'mobile number and we will send you a one-time code on WhatsApp.',
             actionLabel: 'Sign in',
             onAction: () => context.goTo(Routes.signIn),
           ),

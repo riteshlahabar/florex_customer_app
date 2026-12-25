@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/presentation/retry_policy.dart';
 import 'core/theme/app_theme.dart';
 import 'features/app/presentation/router/app_router.dart';
+import 'features/auth/presentation/widgets/session_refresher.dart';
 
 /// The composition root: a Riverpod scope, the FLOREX theme and the router.
 ///
@@ -18,14 +19,16 @@ class FlorexApp extends ConsumerWidget {
   const FlorexApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => MaterialApp.router(
-        title: 'FLOREX',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.build(),
+  Widget build(BuildContext context, WidgetRef ref) => SessionRefresher(
+        child: MaterialApp.router(
+          title: 'FLOREX',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.build(),
 
-        // The design has one light look and no dark variant, so the app pins
-        // itself to light rather than half-supporting a dark theme.
-        themeMode: ThemeMode.light,
-        routerConfig: ref.watch(appRouterProvider),
+          // The design has one light look and no dark variant, so the app pins
+          // itself to light rather than half-supporting a dark theme.
+          themeMode: ThemeMode.light,
+          routerConfig: ref.watch(appRouterProvider),
+        ),
       );
 }

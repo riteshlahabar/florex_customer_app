@@ -61,6 +61,9 @@ abstract final class Routes {
 
   // Profile and the drawer's screens (paths kept under /account for old links).
   static const profile = '/account/profile';
+
+  /// Whether FLOREX has approved the account, and what to do if not.
+  static const approval = '/account/approval';
   static const addresses = '/account/addresses';
   static const addressNew = '/account/addresses/new';
   static String addressEdit(int id) => '/account/addresses/$id';
@@ -99,6 +102,7 @@ abstract final class RouteNames {
   static const orders = 'orders';
   static const orderDetails = 'orderDetails';
   static const profile = 'profile';
+  static const approval = 'approval';
   static const addresses = 'addresses';
   static const addressForm = 'addressForm';
   static const notifications = 'notifications';

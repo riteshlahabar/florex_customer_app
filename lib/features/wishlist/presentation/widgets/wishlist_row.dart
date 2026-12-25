@@ -10,6 +10,7 @@ import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../app/presentation/router/app_routes.dart';
 import '../../../app/presentation/router/navigation.dart';
+import '../../../auth/presentation/price_access_providers.dart';
 import '../../../catalog/domain/product_card.dart';
 import '../../../catalog/presentation/widgets/product_card_actions.dart';
 import '../../../catalog/presentation/widgets/stock_labels.dart';
@@ -47,7 +48,12 @@ class _WishlistRowState extends ConsumerState<WishlistRow> with ProductCardActio
   }
 
   @override
-  Widget build(BuildContext context) => InkWell(
+  Widget build(BuildContext context) {
+    final access = ref.watch(priceAccessProvider);
+    // Sold out stays sold out; otherwise the button leads to prices.
+    final leadsToPrices = !access.isOpen && _product.canBuy;
+
+    return InkWell(
         onTap: () => context.goTo(Routes.productOf(_product.slug)),
         borderRadius: BorderRadius.circular(16),
         child: Container(
@@ -88,7 +94,9 @@ class _WishlistRowState extends ConsumerState<WishlistRow> with ProductCardActio
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 7),
-                    if (_product.price case final price?)
+                    if (!access.isOpen)
+                      Text(access.priceLabel, style: AppText.caption)
+                    else if (_product.price case final price?)
                       UnitPriceText(price: price, unit: _product.unit, style: AppText.price.copyWith(color: AppColors.ink))
                     else
                       Text('Price on request', style: AppText.price.copyWith(color: AppColors.ink)),
@@ -97,10 +105,12 @@ class _WishlistRowState extends ConsumerState<WishlistRow> with ProductCardActio
                       children: [
                         Expanded(
                           child: CardActionButton(
-                            label: _product.addLabel,
+                            label: leadsToPrices ? access.actionLabel : _product.addLabel,
                             isFilled: true,
                             isBusy: _isAdding,
-                            onPressed: _product.canBuy ? _add : null,
+                            onPressed: leadsToPrices
+                                ? () => context.openPriceAccess(access)
+                                : (_product.canBuy ? _add : null),
                           ),
                         ),
                         const SizedBox(width: 7),
@@ -121,4 +131,5 @@ class _WishlistRowState extends ConsumerState<WishlistRow> with ProductCardActio
           ),
         ),
       );
+  }
 }

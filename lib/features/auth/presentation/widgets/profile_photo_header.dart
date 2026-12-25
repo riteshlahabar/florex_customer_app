@@ -5,13 +5,14 @@ import '../../../../core/presentation/widgets/toast.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/types/mobile_number.dart';
 import '../../domain/profile_photo.dart';
 import '../../domain/user.dart';
 import '../profile_photo_view_model.dart';
 import 'user_avatar.dart';
 
 /// The top of the profile: the photo with its camera button, the name and
-/// the email address.
+/// the mobile number.
 class ProfilePhotoHeader extends ConsumerWidget {
   const ProfilePhotoHeader({required this.user, super.key});
 
@@ -91,7 +92,14 @@ class ProfilePhotoHeader extends ConsumerWidget {
           const SizedBox(height: AppDimens.gapMd),
           Text(user.displayName, style: AppText.h3, textAlign: TextAlign.center, maxLines: 2),
           const SizedBox(height: 4),
-          Text(user.email, style: AppText.caption, textAlign: TextAlign.center),
+          Text(
+            switch (user.phone) {
+              final String phone => MobileNumber.display(phone),
+              null => user.email,
+            },
+            style: AppText.caption,
+            textAlign: TextAlign.center,
+          ),
           if (user.joinedOn case final joined?) ...[
             const SizedBox(height: AppDimens.gapSm),
             Text('CUSTOMER SINCE ${joined.display}', style: AppText.nano.copyWith(letterSpacing: 1.1)),

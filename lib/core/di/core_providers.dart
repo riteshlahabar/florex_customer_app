@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/app_config.dart';
 import '../network/api_client.dart';
+import '../network/approval_signal.dart';
 import '../network/dio_api_client.dart';
 import '../network/file_upload_client.dart';
 import '../network/interceptors/app_headers_interceptor.dart';
+import '../network/interceptors/approval_interceptor.dart';
 import '../network/interceptors/auth_interceptor.dart';
 import '../network/interceptors/cart_token_interceptor.dart';
 import '../network/interceptors/refresh_interceptor.dart';
@@ -39,6 +41,12 @@ final sessionExpiryProvider = Provider<SessionExpirySignal>((ref) {
   return signal;
 });
 
+final approvalRequiredSignalProvider = Provider<ApprovalRequiredSignal>((ref) {
+  final signal = ApprovalRequiredSignal();
+  ref.onDispose(signal.dispose);
+  return signal;
+});
+
 BaseOptions _options(AppConfig config) => BaseOptions(
       baseUrl: config.apiBaseUrl,
       connectTimeout: config.connectTimeout,
@@ -64,6 +72,8 @@ final dioProvider = Provider<Dio>((ref) {
     AppHeadersInterceptor(appVersion: config.appVersion, platform: config.platform),
     AuthInterceptor(sessions),
     CartTokenInterceptor(ref.watch(cartTokenStoreProvider)),
+    // Before the refresh, so a replayed call is not reported twice.
+    ApprovalInterceptor(ref.watch(approvalRequiredSignalProvider)),
     RefreshInterceptor(dio: dio, refresher: refresher, sessions: sessions, expiry: ref.watch(sessionExpiryProvider)),
     if (kDebugMode) SafeLogInterceptor(),
   ]);

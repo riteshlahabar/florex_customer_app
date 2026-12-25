@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../auth/presentation/price_access_providers.dart';
 import '../../domain/product_query.dart';
 import '../catalog_providers.dart';
 import '../shop_filters.dart';
@@ -85,6 +86,8 @@ class _Toolbar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(shopFiltersProvider.notifier);
+    final showsPrices = ref.watch(priceAccessProvider.select((access) => access.isOpen));
+    final sorts = ProductSort.values.where((sort) => showsPrices || !sort.isByPrice);
     final activeCount = filters.colourIds.length + (filters.availableOnly ? 1 : 0);
 
     return Container(
@@ -126,15 +129,14 @@ class _Toolbar extends ConsumerWidget {
               Text('Sort', style: AppText.micro),
               const SizedBox(width: 5),
               DropdownButton<ProductSort>(
-                value: filters.sort,
+                value: sorts.contains(filters.sort) ? filters.sort : ProductSort.featured,
                 onChanged: (sort) => sort == null ? null : notifier.setSort(sort),
                 underline: const SizedBox.shrink(),
                 isDense: true,
                 borderRadius: BorderRadius.circular(AppDimens.radiusSm),
                 style: AppText.micro.copyWith(color: AppColors.plum, fontWeight: FontWeight.w700),
                 items: [
-                  for (final entry in _sortLabels.entries)
-                    DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+                  for (final sort in sorts) DropdownMenuItem(value: sort, child: Text(_sortLabels[sort]!)),
                 ],
               ),
             ],

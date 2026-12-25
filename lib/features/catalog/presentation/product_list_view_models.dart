@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_response.dart';
 import '../../../core/presentation/paged_notifier.dart';
+import '../../auth/presentation/price_access_providers.dart';
 import '../domain/product_card.dart';
 import '../domain/product_query.dart';
 import 'catalog_providers.dart';
@@ -12,6 +13,12 @@ class ProductListViewModel extends PagedNotifier<ProductCard> {
   ProductListViewModel(this.query);
 
   final ProductQuery query;
+
+  @override
+  Future<PagedState<ProductCard>> build() async {
+    await ref.watchPriceScope();
+    return super.build();
+  }
 
   @override
   Future<Paged<ProductCard>> fetchPage(int page) => ref.watch(catalogRepositoryProvider).products(query, page: page);
@@ -27,6 +34,12 @@ class SearchViewModel extends PagedNotifier<ProductCard> {
   SearchViewModel(this.term);
 
   final String term;
+
+  @override
+  Future<PagedState<ProductCard>> build() async {
+    await ref.watchPriceScope();
+    return super.build();
+  }
 
   @override
   Future<Paged<ProductCard>> fetchPage(int page) async {
