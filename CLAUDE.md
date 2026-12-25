@@ -111,7 +111,7 @@ providers, never its `data/`.
   payment for (`PaymentGateway.isReady`), except in the server's test mode.
   Success wording is only for a paid order. Statuses and payments are shown by
   the server's `*_label`, never the code. See ARCHITECTURE.md → Payment.
-- **There is no sign-in bypass in the app.** FLOREX emails the one-time code, so a
+- **There is no sign-in bypass in the app.** FLOREX sends the one-time code on WhatsApp, so a
   developer machine exercises the real path: with `MAIL_MAILER=log` the backend writes
   the code to its own log. Nothing in the auth flow behaves differently in debug.
 - The code length is read from the server (`code_length`), never hardcoded: it is an
