@@ -12,10 +12,10 @@ flutter pub get
 flutter run --dart-define=FLOREX_API_BASE_URL=http://10.0.2.2:8000/api/v1
 ```
 
-Sign-in needs no extra flag and no third-party project: FLOREX emails the one-time code.
-With the backend on `MAIL_MAILER=log` the code is written to its own
-`storage/logs/laravel.log`, so the whole flow works against a local server with no real
-inbox. Point the app at that server with the `FLOREX_API_BASE_URL` define above.
+Sign-in needs no extra flag: FLOREX sends the one-time code on WhatsApp. On a local
+backend set `AUTH_TEST_SIGN_IN_CODE=123456` in its `.env` and that code signs in with
+nothing sent. Point the app at that server with the `FLOREX_API_BASE_URL` define above:
+without it the app uses the live server.
 
 ## Check
 
