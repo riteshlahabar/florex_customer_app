@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../addresses/domain/address.dart';
+import '../../auth/presentation/session_view_model.dart';
 import '../../delivery/domain/delivery_models.dart';
 import '../domain/checkout_details.dart';
 
@@ -52,8 +53,17 @@ class CheckoutDraft {
 }
 
 class CheckoutDraftNotifier extends Notifier<CheckoutDraft> {
+  int? _customerId;
+
+  /// Kept until another customer signs in or this one signs out: one
+  /// customer's address and coupon never reach the next one's checkout.
   @override
-  CheckoutDraft build() => const CheckoutDraft();
+  CheckoutDraft build() {
+    final previousId = _customerId;
+    _customerId = ref.watch(sessionKeyProvider);
+    final isSameCustomer = previousId == null || previousId == _customerId;
+    return (isSameCustomer ? stateOrNull : null) ?? const CheckoutDraft();
+  }
 
   void setAddress(Address address) => state = CheckoutDraft(
         address: address,

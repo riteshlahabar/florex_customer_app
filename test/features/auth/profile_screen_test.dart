@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:customer_florex_app/core/error/failure.dart';
 import 'package:customer_florex_app/core/network/api_response.dart';
+import 'package:customer_florex_app/features/auth/domain/approval_status.dart';
 import 'package:customer_florex_app/features/auth/domain/auth_repository.dart';
 import 'package:customer_florex_app/features/auth/domain/profile_photo.dart';
 import 'package:customer_florex_app/features/auth/domain/user.dart';
@@ -13,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/app_harness.dart';
 import '../../support/fixtures.dart';
+import '../../support/form_finders.dart';
 import '../../support/screen_api.dart';
 
 class _FakePicker implements PhotoPicker {
@@ -52,7 +54,9 @@ class _ProfileApi extends ScreenApi {
   Future<ApiResponse> patch(String path, {Object? body, Map<String, dynamic>? query}) async {
     if (failure case final Failure error) throw error;
     patched = body;
-    return ok({...userJson(), ...(body! as Map<String, dynamic>)});
+    // Answering an information request sends the account back to be approved.
+    if (me['approval_status'] == 'info_requested') me = {...me, 'approval_status': 'pending', 'approval_note': null};
+    return ok(me = {...me, ...(body! as Map<String, dynamic>)});
   }
 }
 
@@ -127,13 +131,14 @@ void main() {
   });
 
   group('editing the profile', () {
-    testWidgets('the form is open on the screen, with the email read-only and name required', (tester) async {
+    testWidgets('the form is open on the screen, with the mobile number read-only and name required', (tester) async {
       await AppHarness.open(tester, '/account/profile', api: _ProfileApi());
 
       expect(find.widgetWithText(TextField, 'Priya Deshmukh'), findsOneWidget);
-      expect(find.widgetWithText(TextField, '9876543210'), findsOneWidget);
-      expect(find.widgetWithText(TextField, 'asha@example.com'), findsNothing, reason: 'email is not editable');
-      expect(find.text('asha@example.com'), findsWidgets);
+      expect(find.widgetWithText(TextField, 'asha@example.com'), findsOneWidget);
+      expect(fieldNamed('Mobile number'), findsNothing, reason: 'the number is the identity');
+      expect(find.text('+91 98765 43210'), findsWidgets);
+      expect(fieldNamed('GSTIN'), findsNothing, reason: 'FLOREX has not asked for the business details');
       expect(find.textContaining('*', findRichText: true), findsWidgets);
       expect(find.text('UPDATE PROFILE'), findsOneWidget);
     });
@@ -146,7 +151,7 @@ void main() {
       await tester.tap(find.text('UPDATE PROFILE'));
       await AppHarness.settle(tester);
 
-      expect(api.patched, {'name': 'Priya Kulkarni', 'phone': '9876543210'});
+      expect(api.patched, {'name': 'Priya Kulkarni', 'email': 'asha@example.com'});
       expect(find.text('Profile updated'), findsOneWidget);
 
       app.router.go('/home');
@@ -161,7 +166,7 @@ void main() {
         failure: const ValidationFailure(
           'The given data was invalid.',
           fieldErrors: {
-            'phone': ['This mobile number is already in use.'],
+            'email': ['That email address is already on another account.'],
           },
         ),
       );
@@ -170,7 +175,7 @@ void main() {
       await tester.tap(find.text('UPDATE PROFILE'));
       await AppHarness.settle(tester);
 
-      expect(find.text('This mobile number is already in use.'), findsOneWidget);
+      expect(find.text('That email address is already on another account.'), findsOneWidget);
       expect(find.text('Profile updated'), findsNothing);
     });
 
@@ -184,6 +189,70 @@ void main() {
 
       expect(find.text('Please enter your full name.'), findsOneWidget);
       expect(api.patched, isNull);
+    });
+
+    testWidgets('a wrong email is stopped on the device with its own message', (tester) async {
+      final api = _ProfileApi();
+      await AppHarness.open(tester, '/account/profile', api: api);
+
+      await tester.enterText(fieldNamed('Email address'), 'asha');
+      await tester.tap(find.text('UPDATE PROFILE'));
+      await AppHarness.settle(tester);
+
+      expect(find.text('Enter a valid email address, like you@example.com.'), findsOneWidget);
+      expect(api.patched, isNull);
+    });
+
+    testWidgets('a refusal no field can show is said above the form', (tester) async {
+      await AppHarness.open(tester, '/account/profile', api: _ProfileApi(failure: const NetworkFailure()));
+
+      await tester.tap(find.text('UPDATE PROFILE'));
+      await AppHarness.settle(tester);
+
+      expect(find.text(const NetworkFailure().message), findsOneWidget);
+    });
+  });
+
+  group('while FLOREX asks for more information', () {
+    testWidgets('the business details are sent and the account waits again', (tester) async {
+      final api = _ProfileApi()..me = closedUserJson('info_requested', note: 'Your GSTIN, please.');
+      final app = await AppHarness.open(tester, '/account/profile', api: api);
+
+      await tester.tap(find.text('Business'));
+      await AppHarness.settle(tester);
+      await tester.enterText(fieldNamed('Business name'), 'Asha Flowers');
+      await tester.enterText(fieldNamed('GSTIN'), '27ABCDE1234F1Z5');
+      await tester.ensureVisible(find.text('UPDATE PROFILE'));
+      await tester.tap(find.text('UPDATE PROFILE'));
+      await AppHarness.settle(tester);
+
+      expect(api.patched, {
+        'name': 'Asha',
+        'email': 'asha@example.com',
+        'customer_type': 'business',
+        'business_name': 'Asha Flowers',
+        'gstin': '27ABCDE1234F1Z5',
+      });
+      expect(find.text('Details sent to FLOREX'), findsOneWidget);
+      expect(app.container.read(sessionViewModelProvider).value?.approvalStatus, ApprovalStatus.pending);
+      expect(fieldNamed('GSTIN'), findsNothing);
+    });
+
+    testWidgets('asked for after the page opened, the missing fields appear', (tester) async {
+      final api = _ProfileApi(
+        failure: const ValidationFailure('Please check the form.', fieldErrors: {
+          'customer_type': ['Choose Individual or Business.'],
+        }),
+      );
+      await AppHarness.open(tester, '/account/profile', api: api);
+      expect(find.text('Business'), findsNothing);
+
+      api.me = {...closedUserJson('info_requested'), 'customer_type': null};
+      await tester.tap(find.text('UPDATE PROFILE'));
+      await AppHarness.settle(tester);
+
+      expect(find.text('Business'), findsOneWidget);
+      expect(find.text('Choose Individual or Business.'), findsOneWidget);
     });
   });
 }

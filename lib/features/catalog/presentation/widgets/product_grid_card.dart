@@ -10,6 +10,7 @@ import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../app/presentation/router/app_routes.dart';
 import '../../../app/presentation/router/navigation.dart';
+import '../../../auth/presentation/price_access_providers.dart';
 import '../../../wishlist/presentation/saved_products.dart';
 import '../../domain/product_card.dart';
 import 'product_card_actions.dart';
@@ -56,6 +57,7 @@ class _ProductGridCardState extends ConsumerState<ProductGridCard> with ProductC
 
   @override
   Widget build(BuildContext context) {
+    final access = ref.watch(priceAccessProvider);
     final isSaved = ref.watch(savedProductIdsProvider).contains(_product.id);
 
     return DecoratedBox(
@@ -110,7 +112,9 @@ class _ProductGridCardState extends ConsumerState<ProductGridCard> with ProductC
                   ],
                   const Spacer(),
                   const SizedBox(height: 7),
-                  if (_product.price case final price?)
+                  if (!access.isOpen)
+                    Text(access.priceLabel, style: AppText.micro, textAlign: TextAlign.center)
+                  else if (_product.price case final price?)
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       child: PriceLine(price: price, compareAt: _product.mrp, unit: _product.unit),
@@ -124,7 +128,14 @@ class _ProductGridCardState extends ConsumerState<ProductGridCard> with ProductC
                     canBuy: _product.canBuy,
                     isAdding: _isAdding,
                     onAdd: _add,
-                    trailingAction: widget.trailingAction,
+                    trailingAction: widget.trailingAction ??
+                        (access.isOpen || !_product.canBuy
+                            ? null
+                            : CardActionButton(
+                                label: access.actionLabel,
+                                isFilled: true,
+                                onPressed: () => context.openPriceAccess(access),
+                              )),
                   ),
                 ],
               ),

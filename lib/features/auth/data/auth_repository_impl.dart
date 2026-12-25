@@ -3,8 +3,10 @@ import '../../../core/network/api_client.dart';
 import '../../../core/network/token_refresher.dart';
 import '../../../core/storage/session_store.dart';
 import '../domain/auth_repository.dart';
+import '../domain/business_details.dart';
 import '../domain/otp_challenge.dart';
 import '../domain/sign_in_mode.dart';
+import '../domain/sign_up_details.dart';
 import '../domain/user.dart';
 
 class AuthRepositoryImpl implements AuthRepository, ProfileRepository {
@@ -24,19 +26,18 @@ class AuthRepositoryImpl implements AuthRepository, ProfileRepository {
   final DateTime Function() _clock;
 
   @override
-  Future<OtpChallenge> requestOtp(String email) async =>
-      OtpChallenge.fromJson((await _api.post('/auth/otp/send', body: {'email': email.trim()})).object);
+  Future<OtpChallenge> requestOtp(String phone) async =>
+      OtpChallenge.fromJson((await _api.post('/auth/otp/send', body: {'phone': phone})).object);
 
   @override
-  Future<User> verifyOtp({required String email, required String code, required SignInMode mode, String? name}) async {
+  Future<User> verifyOtp({required String phone, required String code, SignUpDetails? signUp}) async {
     final data = (await _api.post(
       '/auth/otp/verify',
       body: {
-        'email': email.trim(),
+        'phone': phone,
         'code': code.trim(),
-        'mode': mode.apiValue,
-        // A login never sends a name: the server ignores it there anyway.
-        if (mode == SignInMode.signup && name != null && name.trim().isNotEmpty) 'name': name.trim(),
+        'mode': (signUp == null ? SignInMode.login : SignInMode.signup).apiValue,
+        ...?signUp?.toJson(),
       },
     )).object;
 
@@ -70,9 +71,8 @@ class AuthRepositoryImpl implements AuthRepository, ProfileRepository {
   @override
   Future<User> me() async => User.fromJson((await _api.get('/me')).object);
 
-  /// `email` is deliberately not sent: the server ignores it, and the identity
-  /// only moves when a code sent to the new address proves ownership.
   @override
-  Future<User> update({required String name, String? phone}) async =>
-      User.fromJson((await _api.patch('/me', body: {'name': name.trim(), 'phone': phone?.trim()})).object);
+  Future<User> update({required String name, required String email, BusinessDetails? business}) async => User.fromJson(
+    (await _api.patch('/me', body: {'name': name.trim(), 'email': email.trim(), ...?business?.toJson()})).object,
+  );
 }

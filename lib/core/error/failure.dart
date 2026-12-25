@@ -13,6 +13,14 @@ sealed class Failure implements Exception {
   /// Safe to show the customer: the server's message, or a generic line.
   final String message;
 
+  /// The server's message for [field], when it named one.
+  String? messageFor(String field) => switch (this) {
+        ValidationFailure(:final fieldErrors) ||
+        BusinessRuleFailure(:final fieldErrors) =>
+          fieldErrors[field]?.firstOrNull,
+        _ => null,
+      };
+
   @override
   String toString() => '$runtimeType: $message';
 }

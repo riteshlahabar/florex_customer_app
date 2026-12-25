@@ -42,7 +42,10 @@ class _SavedList extends ConsumerWidget {
     final wishlist = ref.watch(wishlistViewModelProvider);
 
     return RefreshIndicator(
-      onRefresh: () async => ref.invalidate(wishlistViewModelProvider),
+      onRefresh: () async {
+        ref.invalidate(wishlistViewModelProvider);
+        await ref.read(sessionViewModelProvider.notifier).refreshUser();
+      },
       child: ListView(
         padding: const EdgeInsets.fromLTRB(17, 19, 17, AppDimens.gapXl),
         children: [
@@ -93,7 +96,7 @@ class _GuestPrompt extends StatelessWidget {
             ),
             const SizedBox(height: AppDimens.gapLg),
             Text(
-              'Browsing and your cart work without an account.',
+              'You can browse our flowers without an account.',
               style: AppText.micro.copyWith(color: AppColors.muted),
               textAlign: TextAlign.center,
             ),

@@ -7,6 +7,7 @@ import '../../../../core/presentation/widgets/search_field.dart';
 import '../../../../core/theme/app_dimens.dart';
 import '../../../app/presentation/router/app_routes.dart';
 import '../../../app/presentation/router/navigation.dart';
+import '../../../auth/presentation/session_view_model.dart';
 import '../../../auth/presentation/widgets/profile_avatar_button.dart';
 import '../../domain/home_section.dart';
 import '../content_providers.dart';
@@ -37,7 +38,10 @@ class HomeScreen extends ConsumerWidget {
       // bottom bar and the drawer.
       appBar: const FlorexAppBar(leading: ProfileAvatarButton()),
       body: RefreshIndicator(
-        onRefresh: () => ref.refresh(homeSectionsProvider.future),
+        onRefresh: () => Future.wait([
+          ref.refresh(homeSectionsProvider.future),
+          ref.read(sessionViewModelProvider.notifier).refreshUser(),
+        ]),
         child: ListView(
           padding: const EdgeInsets.only(bottom: AppDimens.gapXl),
           children: [

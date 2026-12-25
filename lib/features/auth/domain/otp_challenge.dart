@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/json/json_reader.dart';
 
-/// The server's answer to "email me a code": how long until another one may be
+/// The server's answer to "send me a code": how long until another one may be
 /// asked for, how long this one lives, and how many digits it has.
 ///
 /// The length is read rather than assumed because it is an admin setting

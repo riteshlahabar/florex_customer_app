@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:customer_florex_app/core/network/api_response.dart';
 import 'package:customer_florex_app/core/presentation/async_value_x.dart';
 import 'package:customer_florex_app/features/addresses/domain/address.dart';
@@ -5,8 +7,13 @@ import 'package:customer_florex_app/features/addresses/domain/address_repository
 import 'package:customer_florex_app/features/addresses/presentation/addresses_view_model.dart';
 import 'package:customer_florex_app/features/auth/domain/user.dart';
 import 'package:customer_florex_app/features/auth/presentation/session_view_model.dart';
+import 'package:customer_florex_app/features/cart/domain/cart.dart';
+import 'package:customer_florex_app/features/cart/domain/cart_repository.dart';
+import 'package:customer_florex_app/features/cart/presentation/cart_providers.dart';
+import 'package:customer_florex_app/features/cart/presentation/cart_view_model.dart';
 import 'package:customer_florex_app/features/catalog/domain/product_card.dart';
 import 'package:customer_florex_app/features/orders/domain/order_repository.dart';
+import 'package:customer_florex_app/features/orders/presentation/checkout_draft.dart';
 import 'package:customer_florex_app/features/orders/presentation/current_orders_view_model.dart';
 import 'package:customer_florex_app/features/orders/presentation/order_providers.dart';
 import 'package:customer_florex_app/features/wishlist/domain/wishlist_repository.dart';
@@ -15,6 +22,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../support/fake_adapter.dart';
 import '../support/fixtures.dart';
 import '../support/screen_api.dart';
 
@@ -35,6 +43,13 @@ class _FakeSession extends SessionViewModel {
   Future<User?> build() async => first;
 
   void become(User? user) => state = AsyncData(user);
+}
+
+class _MockCart extends Mock implements CartRepository {}
+
+class _NoOldCart implements CartMerger {
+  @override
+  Future<void> mergeGuestCart() async {}
 }
 
 User _user(int id) => User.fromJson({...userJson(), 'id': id, 'email': 'user$id@example.com'});
@@ -142,6 +157,76 @@ void main() {
 
     verify(() => history.list(perPage: any(named: 'perPage'), scope: any(named: 'scope'))).called(2);
     verify(() => wishlist.list(page: 1)).called(2);
+  });
+
+  group('what lands after the customer has gone', () {
+    test('a cart change does not put their cart back', () async {
+      final cart = _MockCart();
+      final late = Completer<Cart>();
+      when(() => cart.get(pincode: any(named: 'pincode'))).thenAnswer((_) async => Cart.fromJson(cartJson()));
+      when(() => cart.updateQuantity(7, 2)).thenAnswer((_) => late.future);
+      final container = containerFor([
+        cartRepositoryProvider.overrideWithValue(cart),
+        cartMergerProvider.overrideWithValue(_NoOldCart()),
+      ]);
+      container.listen(cartViewModelProvider, (_, _) {});
+      await container.read(cartViewModelProvider.future);
+      expect(container.read(cartCountProvider), 1);
+
+      final changing = container.read(cartViewModelProvider.notifier).setQuantity(7, 2);
+      (container.read(sessionViewModelProvider.notifier) as _FakeSession).become(null);
+      await container.pump();
+      late.complete(Cart.fromJson(cartJson(itemCount: 2)));
+      await changing;
+      await container.pump();
+
+      expect((await container.read(cartViewModelProvider.future)).isEmpty, isTrue);
+      expect(container.read(cartCountProvider), 0);
+      verify(() => cart.get(pincode: any(named: 'pincode'))).called(1);
+    });
+
+    test('a next page does not put their list back', () async {
+      final wishlist = _MockWishlist();
+      final next = Completer<Paged<ProductCard>>();
+      const more = PageMeta(currentPage: 1, lastPage: 2, total: 2);
+      Paged<ProductCard> page(int id) => Paged(
+            items: [ProductCard.fromJson({'id': id, 'name': 'Rose', 'slug': 'rose', 'price': money(100)})],
+            meta: more,
+          );
+      when(() => wishlist.list(page: 1)).thenAnswer((_) async => page(1));
+      when(() => wishlist.list(page: 2)).thenAnswer((_) => next.future);
+      final container = containerFor([wishlistRepositoryProvider.overrideWithValue(wishlist)]);
+      final list = container.listen(wishlistViewModelProvider, (_, _) {});
+      await container.read(wishlistViewModelProvider.future);
+
+      final loading = container.read(wishlistViewModelProvider.notifier).loadMore();
+      final reload = Completer<Paged<ProductCard>>();
+      when(() => wishlist.list(page: 1)).thenAnswer((_) => reload.future);
+      (container.read(sessionViewModelProvider.notifier) as _FakeSession).become(userB);
+      await container.pump();
+      next.complete(page(2));
+      await loading;
+      // And one asked for while the list is on its way changes nothing either.
+      await container.read(wishlistViewModelProvider.notifier).loadMore();
+      expect(list.read().currentValue, isNull);
+
+      reload.complete(page(3));
+      await container.read(wishlistViewModelProvider.future);
+      expect(list.read().value!.items.map((product) => product.id), [3]);
+    });
+  });
+
+  test('the checkout choices of one customer do not reach the next', () async {
+    final container = containerFor(const []);
+    await container.read(sessionViewModelProvider.future);
+    container.read(checkoutDraftProvider.notifier).setAddress(_address(10, 'A home'));
+
+    final session = container.read(sessionViewModelProvider.notifier) as _FakeSession;
+    session.updateUser(User.fromJson({...userJson(), 'name': 'Renamed'}));
+    expect(container.read(checkoutDraftProvider).address?.recipientName, 'A home');
+
+    session.become(userB);
+    expect(container.read(checkoutDraftProvider).address, isNull);
   });
 
   test('a profile edit (same customer) does not reload customer data', () async {

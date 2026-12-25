@@ -10,6 +10,7 @@ import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../app/presentation/router/app_routes.dart';
 import '../../../app/presentation/router/navigation.dart';
+import '../../../auth/presentation/session_view_model.dart';
 import '../../domain/product_card.dart';
 import '../catalog_providers.dart';
 import '../product_list_view_models.dart';
@@ -91,7 +92,10 @@ class _ProductListingScreenState extends ConsumerState<ProductListingScreen> {
         ),
       ),
       body: RefreshIndicator(
-        onRefresh: () async => ref.invalidate(productListViewModelProvider(query)),
+        onRefresh: () async {
+          ref.invalidate(productListViewModelProvider(query));
+          await ref.read(sessionViewModelProvider.notifier).refreshUser();
+        },
         child: ListView(
           padding: const EdgeInsets.only(bottom: AppDimens.gapXl),
           children: [

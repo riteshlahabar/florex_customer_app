@@ -5,8 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../../../addresses/presentation/screens/address_book_screen.dart';
 import '../../../addresses/presentation/screens/address_form_screen.dart';
 import '../../../addresses/presentation/screens/address_selection_screen.dart';
+import '../../../auth/presentation/price_access_providers.dart';
+import '../../../auth/presentation/screens/approval_status_screen.dart';
 import '../../../auth/presentation/screens/profile_screen.dart';
-import '../../../auth/presentation/session_view_model.dart';
 import '../../../cart/presentation/screens/cart_screen.dart';
 import '../../../catalog/presentation/screens/categories_screen.dart';
 import '../../../catalog/presentation/screens/offers_screen.dart';
@@ -27,6 +28,7 @@ import '../../../wishlist/presentation/screens/wishlist_screen.dart';
 import '../widgets/nav_scaffold.dart';
 import '../widgets/nav_tabs.dart';
 import '../widgets/tab_shell.dart';
+import 'access_listeners.dart';
 import 'app_routes.dart';
 import 'auth_routes.dart';
 import 'guarded_routes.dart';
@@ -45,14 +47,13 @@ import 'guarded_routes.dart';
 /// feature is the composition root for navigation, the way
 /// `core/di/core_providers.dart` is for core objects.
 final appRouterProvider = Provider<GoRouter>((ref) {
-  final refresh = _SessionRefresh(ref);
+  final refresh = AccessRefresh(ref);
   ref.onDispose(refresh.dispose);
 
-  return GoRouter(
+  final router = GoRouter(
     initialLocation: Routes.home,
     refreshListenable: refresh,
-    redirect: (context, state) =>
-        guestRedirect(location: state.matchedLocation, isSignedIn: ref.read(isSignedInProvider)),
+    redirect: (_, state) => accessRedirect(uri: state.uri, access: ref.read(priceAccessProvider)),
     routes: [
       GoRoute(path: Routes.splash, redirect: (_, _) => Routes.home),
       ...authRoutes,
@@ -183,6 +184,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const NavScaffold(tab: null, child: ProfileScreen()),
       ),
       GoRoute(
+        path: Routes.approval,
+        name: RouteNames.approval,
+        builder: (_, _) => const NavScaffold(tab: null, child: ApprovalStatusScreen()),
+      ),
+      GoRoute(
         path: Routes.addresses,
         name: RouteNames.addresses,
         builder: (_, _) => const NavScaffold(tab: null, child: AddressBookScreen()),
@@ -222,6 +228,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     ],
     errorBuilder: (context, state) => _RouteNotFound(location: state.uri.toString()),
   );
+  openStatusWhenRefused(ref, router);
+  return router;
 });
 
 StatefulShellBranch _branch({
@@ -231,22 +239,6 @@ StatefulShellBranch _branch({
 }) => StatefulShellBranch(
   routes: [GoRoute(path: path, name: name, builder: builder)],
 );
-
-/// Re-runs [GoRouter.redirect] when the customer signs in or out, so a
-/// protected screen cannot be left on display after a sign-out.
-class _SessionRefresh extends ChangeNotifier {
-  _SessionRefresh(Ref ref) {
-    _subscription = ref.listen(isSignedInProvider, (_, _) => notifyListeners(), fireImmediately: false);
-  }
-
-  late final ProviderSubscription<bool> _subscription;
-
-  @override
-  void dispose() {
-    _subscription.close();
-    super.dispose();
-  }
-}
 
 class _RouteNotFound extends StatelessWidget {
   const _RouteNotFound({required this.location});

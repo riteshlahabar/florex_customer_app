@@ -1,26 +1,25 @@
+import 'business_details.dart';
 import 'otp_challenge.dart';
 import 'profile_photo.dart';
-import 'sign_in_mode.dart';
+import 'sign_up_details.dart';
 import 'user.dart';
 
 /// Signing in and out.
 ///
-/// Sign-in is two calls: ask FLOREX to email a one-time code, then send the
-/// code back. The app never holds a password and never sends anything else as
-/// identity - the server issues a session for the address the *verified* code
-/// was issued against.
+/// Sign-in is two calls: ask FLOREX to send a one-time code on WhatsApp, then
+/// send the code back. The app never holds a password: the server issues a
+/// session for the number the *verified* code was issued against.
 abstract interface class AuthRepository {
-  /// Asks FLOREX to email a code to [email].
+  /// Asks FLOREX to send a code to [phone] on WhatsApp.
   ///
-  /// Answers the same way whether or not the address has an account, so this
-  /// cannot be used to find out who is a customer. Login and sign-up both
-  /// start here.
-  Future<OtpChallenge> requestOtp(String email);
+  /// Answers the same way whether or not the number has an account, so this
+  /// cannot be used to find out who is a customer.
+  Future<OtpChallenge> requestOtp(String phone);
 
-  /// Exchanges a code for a session. [mode] says login or sign-up; [name] is
-  /// sent for a sign-up only, and a returning customer keeps the name they
-  /// have. A login with no account throws `ACCOUNT_NOT_FOUND`.
-  Future<User> verifyOtp({required String email, required String code, required SignInMode mode, String? name});
+  /// Exchanges a code for a session: a sign-up when [signUp] is given, else a
+  /// login. A login with no account throws `ACCOUNT_NOT_FOUND`; a sign-up on a
+  /// number that has one signs in and keeps its record.
+  Future<User> verifyOtp({required String phone, required String code, SignUpDetails? signUp});
 
   /// Revokes the session server-side (best effort) and always clears it locally.
   Future<void> signOut({String? deviceToken});
@@ -36,9 +35,9 @@ abstract interface class AuthRepository {
 abstract interface class ProfileRepository {
   Future<User> me();
 
-  /// Name and optional contact number. The email address is the identity and
-  /// is deliberately not editable here.
-  Future<User> update({required String name, String? phone});
+  /// Name and email. [business] only while FLOREX asks for more information;
+  /// the mobile number is the identity and never changes here.
+  Future<User> update({required String name, required String email, BusinessDetails? business});
 }
 
 /// The profile photo. Both calls answer with the updated customer.

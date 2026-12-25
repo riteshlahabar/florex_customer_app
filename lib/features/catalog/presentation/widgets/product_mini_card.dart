@@ -9,13 +9,15 @@ import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../app/presentation/router/app_routes.dart';
 import '../../../app/presentation/router/navigation.dart';
+import '../../../auth/domain/price_access.dart';
+import '../../../auth/presentation/price_access_providers.dart';
 import '../../../wishlist/presentation/saved_products.dart';
 import '../../domain/product_card.dart';
 import 'product_card_actions.dart';
 import 'stock_labels.dart';
 
 /// The home-screen card: square photo, heart, name, category, price and a
-/// small "ADD +".
+/// small "ADD +" - or, for whoever may not see prices, the way to them.
 ///
 /// Tighter than [ProductGridCard] because the home grid shows it inside
 /// sections rather than as the screen's whole content.
@@ -53,6 +55,7 @@ class _ProductMiniCardState extends ConsumerState<ProductMiniCard> with ProductC
 
   @override
   Widget build(BuildContext context) {
+    final access = ref.watch(priceAccessProvider);
     final isSaved = ref.watch(savedProductIdsProvider).contains(_product.id);
 
     return GestureDetector(
@@ -107,25 +110,28 @@ class _ProductMiniCardState extends ConsumerState<ProductMiniCard> with ProductC
                       ),
                     const Spacer(),
                     const SizedBox(height: AppDimens.gapSm),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: Alignment.centerLeft,
-                            child: switch (_product.price) {
-                              final price? => UnitPriceText(price: price, unit: _product.unit),
-                              null => Text('—', style: AppText.price, maxLines: 1),
-                            },
+                    if (!access.isOpen)
+                      _PriceAccessLink(access: access)
+                    else
+                      Row(
+                        children: [
+                          Expanded(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: switch (_product.price) {
+                                final price? => UnitPriceText(price: price, unit: _product.unit),
+                                null => Text('—', style: AppText.price, maxLines: 1),
+                              },
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 6),
-                        _AddChip(
-                          isBusy: _isAdding,
-                          onPressed: _product.canBuy ? _add : null,
-                        ),
-                      ],
-                    ),
+                          const SizedBox(width: 6),
+                          _AddChip(
+                            isBusy: _isAdding,
+                            onPressed: _product.canBuy ? _add : null,
+                          ),
+                        ],
+                      ),
                   ],
                 ),
               ),
@@ -135,6 +141,30 @@ class _ProductMiniCardState extends ConsumerState<ProductMiniCard> with ProductC
       ),
     );
   }
+}
+
+/// "Sign in to see prices", across the width the price and button leave free.
+class _PriceAccessLink extends StatelessWidget {
+  const _PriceAccessLink({required this.access});
+
+  final PriceAccess access;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: () => context.openPriceAccess(access),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              access.priceLabel,
+              style: AppText.micro.copyWith(color: AppColors.plum, fontWeight: FontWeight.w700),
+              maxLines: 1,
+            ),
+          ),
+        ),
+      );
 }
 
 class _AddChip extends StatelessWidget {

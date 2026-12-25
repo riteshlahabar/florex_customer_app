@@ -37,6 +37,9 @@ class ScreenApi implements ApiClient {
   /// What cancelling changes on the order.
   Map<String, dynamic> afterCancel = const {};
 
+  /// Who `/me` says is signed in; a test changes it as staff would.
+  Map<String, dynamic> me = {...userJson(), 'name': 'Priya Deshmukh', 'joined_on': '01-04-2026'};
+
   /// The last body sent to each path.
   final Map<String, Object?> posted = {};
 
@@ -199,7 +202,7 @@ class ScreenApi implements ApiClient {
   final List<Map<String, dynamic>?> queries = [];
 
   ApiResponse _answer(String path, Map<String, dynamic>? query) => switch (path) {
-        '/me' => ok({...userJson(), 'name': 'Priya Deshmukh', 'phone': '9876543210', 'joined_on': '01-04-2026'}),
+        '/me' => ok(me),
         '/cart' => ok(_cart),
         '/categories' => ok(_categories),
         '/colours' => ok(_colours),

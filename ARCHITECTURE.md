@@ -72,22 +72,41 @@ than stacking another copy of the tab on top of it. `FlorexNavigation.goTo`
 
 ## Auth and session
 
-1. `SignInScreen` → `OtpViewModel.sendCode(email)` → `POST /auth/otp/send`. FLOREX emails
-   a one-time code; the response carries the resend cooldown, the code's lifetime and its
-   length (an admin setting, so it is read and not assumed).
-2. The same screen's second step → `OtpViewModel.verify(code, name:)` →
+1. `SignInScreen` → `OtpViewModel.submitDetails(phone, signUp:)` → `POST /auth/otp/send`.
+   FLOREX sends a one-time code on WhatsApp; the response carries the resend cooldown, the
+   code's lifetime and its length (an admin setting, so it is read and not assumed). A
+   sign-up also asks name, email, customer type and, for a business, its name and GSTIN.
+2. The same screen's second step → `OtpViewModel.verify(code)` →
    `SessionViewModel.signIn` → `POST /auth/otp/verify` → Sanctum token in secure storage.
-   The address is held in the view-model between the steps and is never an editable field
-   on the code step: a code only proves ownership of the address it was sent to.
+   The number is held in the view-model between the steps and is never an editable field
+   on the code step: a code only proves ownership of the number it was sent to.
+3. A login with no account (`ACCOUNT_NOT_FOUND`), or a sign-up detail the server refuses
+   (`EMAIL_IN_USE`), goes back to the details. The code is still live, so it is sent again
+   with them instead of asking for another.
 4. On start, `SessionViewModel.build` restores the session and refreshes a token expiring within 3 days.
 5. On a 401, `RefreshInterceptor` refreshes once for all concurrent calls; on a failed refresh, or a 401 on the replayed call, it clears the session and `SessionExpirySignal` drops the app to guest.
 6. Customer data follows the session: every customer-scoped view-model (addresses, orders, current orders, wishlist, notifications, profile, profile photo) watches `sessionKeyProvider` (the signed-in user id) in `build`, so sign-out, expiry or another account signing in drops the previous customer's data.
 
+## Approval and prices
+
+FLOREX approves a customer before they see prices or buy. `PriceAccess`
+(`priceAccessProvider`) is the app's one definition; the server is what enforces it.
+
+- A guest's cart and buy buttons lead to sign-in; a customer not approved is led to
+  `ApprovalStatusScreen` (`/account/approval`). `accessRedirect` keeps both out of checkout.
+- Every provider whose answer carries prices awaits `ref.watchPriceScope()`, so it loads
+  again on sign-in, sign-out, approval or suspension. Widgets show a price only while
+  `access.isOpen`, whatever the data holds.
+- The status is asked again when the app comes back to the screen (`SessionRefresher`), on
+  pull to refresh, and when any call answers `APPROVAL_REQUIRED` (`ApprovalInterceptor`),
+  which also opens the status screen.
+- The profile form asks for the business details only while the status is `info_requested`.
+
 ## Cart
 
-Guests get a cart token from the server (`X-Cart-Token`, 40 chars), stored in
-secure storage and sent only on `/cart*`. After sign-in the guest cart is merged
-and the token deleted. Every cart action returns the whole cart from the server.
+Only an approved customer has a cart. A guest cart built by an older app version
+(`X-Cart-Token` in secure storage) is sent once, to `POST /cart/merge`, and the token
+deleted. Every cart action returns the whole cart from the server.
 
 ## Checkout
 
@@ -215,7 +234,7 @@ flutter analyze
 ```
 
 `test/core` — error mapping, value types, the full interceptor chain over a fake
-adapter (bearer, cart token, single-flight refresh, failed refresh).
+adapter (bearer, old cart token, approval refusal, single-flight refresh, failed refresh).
 `test/features` — repositories against a mocked `ApiClient`, view-models with
 provider overrides.
 `test/features/app` — the bottom bar: `nav_scaffold_test.dart` covers the

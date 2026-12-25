@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/core_providers.dart';
-import '../../cart/presentation/cart_providers.dart';
 import '../../notifications/presentation/notification_providers.dart';
 import '../data/auth_repository_impl.dart';
 import '../data/avatar_repository_impl.dart';
@@ -29,15 +28,13 @@ final avatarRepositoryProvider = Provider<AvatarRepository>(
 final photoPickerProvider = Provider<PhotoPicker>((ref) => ImagePickerPhotoPicker());
 
 /*
- | There is no auth SDK provider any more, and no local sign-in bypass.
- | FLOREX issues the code itself, so a developer machine exercises the real
- | path: with MAIL_MAILER=log the backend writes the code to its own log.
- | Nothing here behaves differently in debug.
+ | There is no auth SDK provider and no local sign-in bypass: FLOREX issues the
+ | code itself. On a developer machine the *backend* pins it with
+ | AUTH_TEST_SIGN_IN_CODE. Nothing here behaves differently in debug.
  */
 
 final postSignInTasksProvider = Provider<PostSignInTasks>(
   (ref) => PostSignInTasks(
-    cart: ref.watch(cartMergerProvider),
     pushTokens: ref.watch(pushTokenProvider),
     devices: ref.watch(deviceRegistrarProvider),
   ),

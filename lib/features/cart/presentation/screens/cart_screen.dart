@@ -9,7 +9,6 @@ import '../../../../core/presentation/widgets/florex_app_bar.dart';
 import '../../../../core/presentation/widgets/florex_buttons.dart';
 import '../../../../core/presentation/widgets/notice_strip.dart';
 import '../../../../core/presentation/widgets/section_heading.dart';
-
 import '../../../../core/presentation/widgets/step_indicator.dart';
 import '../../../../core/presentation/widgets/toast.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -17,18 +16,23 @@ import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../app/presentation/router/app_routes.dart';
 import '../../../app/presentation/router/navigation.dart';
+import '../../../auth/presentation/price_access_providers.dart';
+import '../../../auth/presentation/session_view_model.dart';
 import '../../domain/cart.dart';
 import '../cart_line_view_model.dart';
 import '../cart_view_model.dart';
 import '../stock_refusal.dart';
+import '../widgets/cart_gate.dart';
 import '../widgets/cart_line_tile.dart';
 import '../widgets/cart_summary.dart';
 import '../widgets/coupon_row.dart';
+import '../widgets/empty_cart.dart';
 
 /// The cart: the lines, the summary and the way into checkout.
 ///
 /// Totals are a preview the server produced; the real bill is quoted again at
 /// placement. An unavailable line blocks checkout rather than failing later.
+/// Whoever may not buy yet sees why, and the way on, instead ([CartGate]).
 class CartScreen extends ConsumerWidget {
   const CartScreen({super.key});
 
@@ -57,16 +61,23 @@ class CartScreen extends ConsumerWidget {
     if (context.mounted) reportMutation(context, failure, successMessage: 'Removed from cart');
   }
 
+  Future<void> _refresh(WidgetRef ref) async {
+    ref.invalidate(cartViewModelProvider);
+    await ref.read(sessionViewModelProvider.notifier).refreshUser();
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final access = ref.watch(priceAccessProvider);
     final cart = ref.watch(cartViewModelProvider);
     final busyLineId = ref.watch(cartLineEditViewModelProvider);
 
     return Scaffold(
       appBar: const FlorexTitleBar(title: 'Cart'),
       body: RefreshIndicator(
-        onRefresh: () async => ref.invalidate(cartViewModelProvider),
+        onRefresh: () => _refresh(ref),
         child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(16, 17, 16, 30),
           children: [
             const Breadcrumb(['Home', 'Shopping cart']),
@@ -78,18 +89,21 @@ class CartScreen extends ConsumerWidget {
               intro: 'Review your selected flowers before continuing to scheduled delivery.',
             ),
             StepIndicator.checkout(CheckoutFlowStep.cart),
-            AsyncView<Cart>(
-              value: cart,
-              onRetry: () => ref.invalidate(cartViewModelProvider),
-              builder: (context, data) => data.isEmpty
-                  ? const _EmptyCart()
-                  : _CartBody(
-                      cart: data,
-                      busyLineId: busyLineId,
-                      onQuantityChanged: (lineId, quantity) => _setQuantity(context, ref, lineId, quantity),
-                      onRemove: (lineId) => _remove(context, ref, lineId),
-                    ),
-            ),
+            if (!access.isOpen && !access.isChecking)
+              CartGate(access: access)
+            else
+              AsyncView<Cart>(
+                value: cart,
+                onRetry: () => ref.invalidate(cartViewModelProvider),
+                builder: (context, data) => data.isEmpty
+                    ? const EmptyCart()
+                    : _CartBody(
+                        cart: data,
+                        busyLineId: busyLineId,
+                        onQuantityChanged: (lineId, quantity) => _setQuantity(context, ref, lineId, quantity),
+                        onRemove: (lineId) => _remove(context, ref, lineId),
+                      ),
+              ),
           ],
         ),
       ),
@@ -181,84 +195,5 @@ class _CartBody extends StatelessWidget {
             ),
           ),
         ],
-      );
-}
-
-class _EmptyCart extends StatelessWidget {
-  const _EmptyCart();
-
-  @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          EmptyBlock(
-            icon: Icons.shopping_bag_outlined,
-            title: 'Your cart is waiting for flowers',
-            message: 'Browse the FLOREX collection and add your favourite '
-                'flowers to get started.',
-            actionLabel: 'Explore flowers',
-            onAction: () => context.go(Routes.shop),
-          ),
-          const SizedBox(height: 17),
-          Row(
-            children: [
-              Expanded(
-                child: _Assurance(
-                  icon: Icons.local_florist_outlined,
-                  title: 'Fresh flower selection',
-                  message: 'Explore bouquets, roses, lilies and more.',
-                ),
-              ),
-              SizedBox(width: 9),
-              Expanded(
-                child: _Assurance(
-                  icon: Icons.schedule_outlined,
-                  title: 'Advance pre-booking',
-                  message: 'Schedule a preferred future delivery date.',
-                ),
-              ),
-            ],
-          ),
-        ],
-      );
-}
-
-class _Assurance extends StatelessWidget {
-  const _Assurance({required this.icon, required this.title, required this.message});
-
-  final IconData icon;
-  final String title;
-  final String message;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFAF6F8),
-          border: Border.all(color: const Color(0xFFF0E4EA)),
-          borderRadius: BorderRadius.circular(AppDimens.radiusSm),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(icon, size: 12, color: AppColors.plum),
-                const SizedBox(width: 5),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: AppText.micro.copyWith(
-                      color: AppColors.plum,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 5),
-            Text(message, style: AppText.micro),
-          ],
-        ),
       );
 }

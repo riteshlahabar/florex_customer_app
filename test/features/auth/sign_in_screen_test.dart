@@ -1,295 +1,286 @@
-import 'package:customer_florex_app/core/di/core_providers.dart';
-import 'package:customer_florex_app/core/network/session_expiry.dart';
-import 'package:customer_florex_app/features/auth/domain/auth_repository.dart';
 import 'package:customer_florex_app/core/error/failure.dart';
-import 'package:customer_florex_app/features/auth/domain/auth_error_codes.dart';
-import 'package:customer_florex_app/features/auth/domain/otp_challenge.dart';
-import 'package:customer_florex_app/features/auth/domain/sign_in_mode.dart';
-import 'package:customer_florex_app/features/auth/domain/user.dart';
-import 'package:customer_florex_app/features/auth/presentation/auth_providers.dart';
-import 'package:customer_florex_app/features/auth/presentation/screens/sign_in_screen.dart';
-import 'package:customer_florex_app/features/cart/domain/cart_repository.dart';
-import 'package:customer_florex_app/features/cart/presentation/cart_providers.dart';
-import 'package:customer_florex_app/features/notifications/domain/push.dart';
-import 'package:customer_florex_app/features/notifications/presentation/notification_providers.dart';
+import 'package:customer_florex_app/core/network/api_response.dart';
+import 'package:customer_florex_app/features/app/presentation/router/app_routes.dart';
+import 'package:customer_florex_app/features/cart/presentation/widgets/cart_gate.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
-import 'package:mocktail/mocktail.dart';
 
+import '../../support/app_harness.dart';
 import '../../support/fixtures.dart';
+import '../../support/form_finders.dart';
+import '../../support/screen_api.dart';
 
-class MockAuth extends Mock implements AuthRepository {}
+/// Answers the two sign-in calls as the server does. [refusals] are given in
+/// turn to the first verifies; after them the code is right.
+class _SignInApi extends ScreenApi {
+  _SignInApi({this.codeLength = 6, List<Failure> refusals = const []}) : _refusals = [...refusals];
 
-class MockCart extends Mock implements CartMerger {}
+  final int codeLength;
+  final List<Failure> _refusals;
+  final sent = <Object?>[];
+  final verified = <Map<String, dynamic>>[];
 
-class MockPushTokens extends Mock implements PushTokenProvider {}
+  @override
+  Future<ApiResponse> post(String path, {Object? body, Map<String, dynamic>? query}) async {
+    switch (path) {
+      case '/auth/otp/send':
+        sent.add(body);
+        return ok({'resend_in': 45, 'expires_in_minutes': 7, 'code_length': codeLength});
+      case '/auth/otp/verify':
+        verified.add(body! as Map<String, dynamic>);
+        if (_refusals.isNotEmpty) throw _refusals.removeAt(0);
+        return ok({'token': 'new-token', 'expires_at_iso': '2099-01-01T00:00:00+05:30', 'user': me});
+      default:
+        return super.post(path, body: body, query: query);
+    }
+  }
+}
 
-class MockDevices extends Mock implements DeviceRegistrar {}
+const _noAccount = BusinessRuleFailure('ACCOUNT_NOT_FOUND', 'There is no account.', fieldErrors: {
+  'name': ['There is no account.'],
+});
 
-/// The sign-in screen, the one screen a customer cannot get past if it is
-/// wrong. These are widget tests rather than view-model tests because what is
-/// being checked is what the customer can actually see and press: that the
-/// code step replaces the address step, that the code field is as long as the
-/// server said, and that the resend button stays down while the cooldown runs.
+/// The sign-in and sign-up screens in the real app: what the customer sees and
+/// presses, what is sent, and where they land.
 void main() {
-  late MockAuth auth;
-  late MockCart cart;
-  late MockPushTokens pushTokens;
+  Future<AppHarness> open(WidgetTester tester, _SignInApi api, {String at = Routes.signIn}) =>
+      AppHarness.open(tester, at, api: api, signedIn: false);
 
-  setUpAll(() => registerFallbackValue(SignInMode.login));
-
-  setUp(() {
-    auth = MockAuth();
-    cart = MockCart();
-    pushTokens = MockPushTokens();
-
-    // PostSignInTasks runs on every successful sign-in. Stubbed quietly: a
-    // cart merge or a push registration is not what these tests are about,
-    // and an unstubbed call would surface as a failed sign-in.
-    when(cart.mergeGuestCart).thenAnswer((_) async {});
-    when(pushTokens.currentToken).thenAnswer((_) async => null);
-  });
-
-  Future<void> pump(WidgetTester tester, {String at = '/sign-in'}) async {
-    final router = GoRouter(
-      initialLocation: at,
-      routes: [
-        GoRoute(path: '/sign-in', builder: (_, _) => const SignInScreen()),
-        GoRoute(
-          path: '/sign-up',
-          builder: (_, _) => const SignInScreen(mode: SignInMode.signup),
-        ),
-        GoRoute(
-          path: '/sign-in/help',
-          builder: (_, _) => const Scaffold(body: Text('help')),
-        ),
-        GoRoute(
-          path: '/home',
-          builder: (_, _) => const Scaffold(body: Text('home')),
-        ),
-      ],
-    );
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          authRepositoryProvider.overrideWithValue(auth),
-          cartMergerProvider.overrideWithValue(cart),
-          pushTokenProvider.overrideWithValue(pushTokens),
-          deviceRegistrarProvider.overrideWithValue(MockDevices()),
-          sessionExpiryProvider.overrideWithValue(SessionExpirySignal()),
-        ],
-        child: MaterialApp.router(routerConfig: router),
-      ),
-    );
-    await tester.pumpAndSettle();
+  Future<void> press(WidgetTester tester, String label) async {
+    await tester.ensureVisible(find.text(label));
+    await tester.pump();
+    await tester.tap(find.text(label));
+    await AppHarness.settle(tester);
   }
 
-  /// FlorexField draws its label as rich text so the required asterisk can be red,
-  /// which means the label reads 'Email address *' - hence a containing match
-  /// rather than an exact one.
-  Finder label(String text) => find.textContaining(text, findRichText: true);
-
-  /// The server's answer to a send, with a deliberately non-default length so
-  /// a hardcoded six would fail this test.
-  void stubSend({int codeLength = 5, int resendIn = 45}) {
-    when(() => auth.requestOtp(any())).thenAnswer(
-      (_) async => OtpChallenge(
-        resendIn: Duration(seconds: resendIn),
-        expiresIn: const Duration(minutes: 7),
-        codeLength: codeLength,
-      ),
-    );
+  Future<void> sendCode(WidgetTester tester, [String phone = '9876543210']) async {
+    await tester.enterText(fieldNamed('Mobile number'), phone);
+    await press(tester, 'SEND CODE ON WHATSAPP');
   }
 
-  testWidgets('the address step asks for an email and nothing else', (tester) async {
-    await pump(tester);
+  Future<void> enterCode(WidgetTester tester, {String button = 'VERIFY'}) async {
+    await tester.enterText(fieldNamed('One-time code'), '123456');
+    await press(tester, button);
+  }
+
+  Future<void> fillSignUp(WidgetTester tester, {String email = 'asha@example.com'}) async {
+    await tester.enterText(fieldNamed('Full name'), 'Asha Kulkarni');
+    await tester.enterText(fieldNamed('Email address'), email);
+    await press(tester, 'Individual');
+  }
+
+  /// Runs the 45-second countdown out, so no timer is left pending.
+  Future<void> waitForResend(WidgetTester tester) async {
+    for (var second = 0; second < 46; second++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+  }
+
+  testWidgets('sign-in asks for a mobile number and nothing else', (tester) async {
+    await open(tester, _SignInApi());
 
     expect(find.text('Welcome back'), findsOneWidget);
-    expect(label('Email address'), findsOneWidget);
-    expect(find.text('SEND CODE'), findsOneWidget);
-    // No password, and no phone number: neither exists in this flow.
-    expect(label('Password'), findsNothing);
-    expect(label('Mobile number'), findsNothing);
+    expect(fieldNamed('Mobile number'), findsOneWidget);
+    expect(find.byType(TextFormField), findsOneWidget, reason: 'no email and no password');
   });
 
-  testWidgets('a malformed address never reaches the server', (tester) async {
-    stubSend();
-    await pump(tester);
+  testWidgets('a wrong number never reaches the server', (tester) async {
+    final api = _SignInApi();
+    await open(tester, api);
 
-    await tester.enterText(find.byType(TextFormField).first, 'not-an-address');
-    await tester.tap(find.text('SEND CODE'));
-    await tester.pumpAndSettle();
+    await sendCode(tester, '12345');
 
-    expect(find.text('Enter a valid email address, like you@example.com.'), findsOneWidget);
-    verifyNever(() => auth.requestOtp(any()));
+    expect(find.text('Enter a valid 10-digit Indian mobile number.'), findsOneWidget);
+    expect(api.sent, isEmpty);
   });
 
-  testWidgets('sending a code moves to the code step with the servers length', (tester) async {
-    stubSend(codeLength: 5, resendIn: 45);
-    await pump(tester);
+  testWidgets('sending a code shows the server\'s length, lifetime and wait', (tester) async {
+    final api = _SignInApi(codeLength: 5);
+    await open(tester, api);
 
-    await tester.enterText(find.byType(TextFormField).first, 'asha@example.com');
-    await tester.tap(find.text('SEND CODE'));
-    await tester.pumpAndSettle();
+    await sendCode(tester);
 
-    expect(find.text('Check your email'), findsOneWidget);
-    // The address is shown, and the figures are the server's, not the app's.
-    expect(find.textContaining('asha@example.com'), findsOneWidget);
+    expect(api.sent, [
+      {'phone': '9876543210'},
+    ]);
+    expect(find.text('Check your WhatsApp'), findsOneWidget);
+    expect(find.textContaining('+91 98765 43210'), findsOneWidget);
     expect(find.textContaining('5-digit code'), findsWidgets);
     expect(find.textContaining('7 minutes'), findsOneWidget);
-    expect(find.text('VERIFY'), findsOneWidget);
+    expect(find.textContaining('You can ask for another code in 4'), findsOneWidget);
+    expect(tester.widget<OutlinedButton>(find.byType(OutlinedButton)).onPressed, isNull);
 
-    // The resend button is down for as long as the server said.
-    expect(find.text('You can ask for another code in 45s.'), findsOneWidget);
-    expect(
-      tester.widget<OutlinedButton>(find.byType(OutlinedButton)).onPressed,
-      isNull,
-      reason: 'the resend button must not offer what the server is about to refuse',
-    );
-    verify(() => auth.requestOtp('asha@example.com')).called(1);
+    await waitForResend(tester);
+    expect(tester.widget<OutlinedButton>(find.byType(OutlinedButton)).onPressed, isNotNull);
   });
 
   testWidgets('a code of the wrong length is refused before any call', (tester) async {
-    stubSend(codeLength: 6);
-    await pump(tester);
+    final api = _SignInApi();
+    await open(tester, api);
+    await sendCode(tester);
 
-    await tester.enterText(find.byType(TextFormField).first, 'asha@example.com');
-    await tester.tap(find.text('SEND CODE'));
-    await tester.pumpAndSettle();
-
-    await tester.enterText(find.byType(TextFormField).first, '123');
-    await tester.tap(find.text('VERIFY'));
-    await tester.pumpAndSettle();
+    await tester.enterText(fieldNamed('One-time code'), '123');
+    await press(tester, 'VERIFY');
 
     expect(find.text('The code is 6 digits.'), findsOneWidget);
-    verifyNever(
-      () => auth.verifyOtp(
-        email: any(named: 'email'),
-        code: any(named: 'code'),
-        mode: any(named: 'mode'),
-        name: any(named: 'name'),
-      ),
+    expect(api.verified, isEmpty);
+    await waitForResend(tester);
+  });
+
+  testWidgets('the server\'s refusal shows under the code', (tester) async {
+    await open(
+      tester,
+      _SignInApi(refusals: const [
+        BusinessRuleFailure('OTP_INVALID', 'That code is not right.', fieldErrors: {
+          'code': ['That code is not right.'],
+        }),
+      ]),
     );
+    await sendCode(tester);
+    await enterCode(tester);
+
+    expect(find.text('That code is not right.'), findsOneWidget);
+    await waitForResend(tester);
   });
 
-  testWidgets('a verified code signs in and leaves the screen', (tester) async {
-    stubSend(codeLength: 6);
-    when(
-      () => auth.verifyOtp(
-        email: any(named: 'email'),
-        code: any(named: 'code'),
-        mode: any(named: 'mode'),
-        name: any(named: 'name'),
-      ),
-    ).thenAnswer((_) async => User.fromJson(userJson()));
+  testWidgets('a right code signs in and goes Home when there is nowhere to go back to', (tester) async {
+    final api = _SignInApi();
+    final app = await open(tester, api);
+    await sendCode(tester);
+    await enterCode(tester);
 
-    await pump(tester);
-    await tester.enterText(find.byType(TextFormField).first, 'asha@example.com');
-    await tester.tap(find.text('SEND CODE'));
-    await tester.pumpAndSettle();
-
-    // A login asks for the code only.
-    expect(label('Your name'), findsNothing);
-    await tester.enterText(find.byType(TextFormField).first, '123456');
-    await tester.tap(find.text('VERIFY'));
-    await tester.pumpAndSettle();
-
-    // Nothing to pop back to in the test router, so it falls through to home.
-    expect(find.text('home'), findsOneWidget);
-    verify(() => auth.verifyOtp(email: 'asha@example.com', code: '123456', mode: SignInMode.login)).called(1);
+    expect(api.verified.single, {'phone': '9876543210', 'code': '123456', 'mode': 'login'});
+    expect(find.text('You are signed in.'), findsOneWidget);
+    expect(app.location, Routes.home);
   });
 
-  testWidgets('a login with no account asks for a name and signs up with the same code', (tester) async {
-    stubSend(codeLength: 6);
-    when(
-      () => auth.verifyOtp(
-        email: any(named: 'email'),
-        code: any(named: 'code'),
-        mode: SignInMode.login,
-      ),
-    ).thenThrow(
-      const BusinessRuleFailure(
-        AuthErrorCodes.accountNotFound,
-        'No account yet.',
-        fieldErrors: {
-          'name': ['There is no FLOREX account for this email yet. Enter your name to create one.'],
-        },
-      ),
-    );
-    when(
-      () => auth.verifyOtp(
-        email: any(named: 'email'),
-        code: any(named: 'code'),
-        mode: SignInMode.signup,
-        name: any(named: 'name'),
-      ),
-    ).thenAnswer((_) async => User.fromJson(userJson()));
+  testWidgets('a guest signs in from the cart and is back on it', (tester) async {
+    final app = await open(tester, _SignInApi(), at: Routes.cart);
+    expect(find.byType(CartGate), findsOneWidget);
 
-    await pump(tester);
-    await tester.enterText(find.byType(TextFormField).first, 'asha@example.com');
-    await tester.tap(find.text('SEND CODE'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField).first, '123456');
-    await tester.tap(find.text('VERIFY'));
-    await tester.pumpAndSettle();
+    await press(tester, 'SIGN IN');
+    expect(app.location, Routes.signIn);
+    await sendCode(tester);
+    await enterCode(tester);
 
-    expect(label('Your name'), findsOneWidget);
-    await tester.enterText(find.byType(TextFormField).last, 'Asha Kulkarni');
-    await tester.ensureVisible(find.text('CREATE ACCOUNT'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('CREATE ACCOUNT'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('home'), findsOneWidget);
-    verify(
-      () => auth.verifyOtp(email: 'asha@example.com', code: '123456', mode: SignInMode.signup, name: 'Asha Kulkarni'),
-    ).called(1);
+    expect(app.location, Routes.cart);
+    expect(find.text('Items in your cart'), findsOneWidget);
   });
 
-  testWidgets('sign-up asks for a name first, then only the code', (tester) async {
-    stubSend(codeLength: 6);
-    when(
-      () => auth.verifyOtp(
-        email: any(named: 'email'),
-        code: any(named: 'code'),
-        mode: any(named: 'mode'),
-        name: any(named: 'name'),
-      ),
-    ).thenAnswer((_) async => User.fromJson(userJson()));
+  testWidgets('a guest who asked for a page that needs a session gets it after signing in', (tester) async {
+    final app = await open(tester, _SignInApi(), at: Routes.profile);
+    expect(app.location, Routes.signIn);
 
-    await pump(tester, at: '/sign-up');
-    expect(label('Your name'), findsOneWidget);
-    await tester.enterText(find.byType(TextFormField).first, 'Asha Kulkarni');
-    await tester.enterText(find.byType(TextFormField).last, 'asha@example.com');
-    await tester.tap(find.text('SEND CODE'));
-    await tester.pumpAndSettle();
+    await sendCode(tester);
+    await enterCode(tester);
 
-    expect(label('Your name'), findsNothing);
-    await tester.enterText(find.byType(TextFormField).first, '123456');
-    await tester.tap(find.text('CREATE ACCOUNT'));
-    await tester.pumpAndSettle();
-
-    verify(
-      () => auth.verifyOtp(email: 'asha@example.com', code: '123456', mode: SignInMode.signup, name: 'Asha Kulkarni'),
-    ).called(1);
+    expect(app.location, Routes.profile);
   });
 
-  testWidgets('the address can be changed, which forgets the code step', (tester) async {
-    stubSend();
-    await pump(tester);
+  testWidgets('sign-up asks for everything the server needs, each with its own message', (tester) async {
+    final api = _SignInApi();
+    await open(tester, api, at: Routes.signUp);
 
-    await tester.enterText(find.byType(TextFormField).first, 'wrong@example.com');
-    await tester.tap(find.text('SEND CODE'));
-    await tester.pumpAndSettle();
-    expect(find.text('Check your email'), findsOneWidget);
+    await press(tester, 'SEND CODE ON WHATSAPP');
+    expect(find.text('Please enter your full name.'), findsOneWidget);
+    expect(find.text('Please enter your mobile number.'), findsOneWidget);
+    expect(find.text('Please enter your email address.'), findsOneWidget);
+    expect(find.text('Choose Individual or Business.'), findsOneWidget);
 
-    await tester.tap(find.text('Use a different email address'));
-    await tester.pumpAndSettle();
+    await press(tester, 'Business');
+    await press(tester, 'SEND CODE ON WHATSAPP');
+    expect(find.text('Please enter your business name.'), findsOneWidget);
+
+    await tester.enterText(fieldNamed('GSTIN'), '27ABC');
+    await press(tester, 'SEND CODE ON WHATSAPP');
+    expect(find.text('Enter a valid 15-character GSTIN, or leave it empty.'), findsOneWidget);
+    expect(api.sent, isEmpty);
+  });
+
+  testWidgets('a business signs up and is shown that the account waits for approval', (tester) async {
+    final api = _SignInApi()..me = closedUserJson('pending');
+    final app = await open(tester, api, at: Routes.signUp);
+
+    await tester.enterText(fieldNamed('Full name'), 'Asha Kulkarni');
+    await tester.enterText(fieldNamed('Email address'), 'asha@example.com');
+    await press(tester, 'Business');
+    await tester.enterText(fieldNamed('Business name'), 'Asha Flowers');
+    await tester.enterText(fieldNamed('GSTIN'), '27abcde1234f1z5');
+    await sendCode(tester);
+    await enterCode(tester, button: 'CREATE ACCOUNT');
+
+    expect(api.verified.single, {
+      'phone': '9876543210',
+      'code': '123456',
+      'mode': 'signup',
+      'name': 'Asha Kulkarni',
+      'email': 'asha@example.com',
+      'customer_type': 'business',
+      'business_name': 'Asha Flowers',
+      'gstin': '27ABCDE1234F1Z5',
+    });
+    expect(app.location, Routes.approval);
+    expect(find.text('Waiting for approval'), findsOneWidget);
+  });
+
+  testWidgets('a login with no account asks for the details and signs up with the same code', (tester) async {
+    final api = _SignInApi(refusals: const [_noAccount]);
+    await open(tester, api);
+    await sendCode(tester);
+    await enterCode(tester);
+
+    expect(find.textContaining('There is no FLOREX account for this number yet'), findsOneWidget);
+    api.me = closedUserJson('pending');
+    await fillSignUp(tester);
+    await press(tester, 'CREATE ACCOUNT');
+
+    expect(api.sent, hasLength(1), reason: 'the code already typed is used again');
+    expect(api.verified.last['mode'], 'signup');
+    expect(api.verified.last['code'], '123456');
+    expect(find.text('Waiting for approval'), findsOneWidget);
+  });
+
+  testWidgets('a login that became a sign-up can go back to signing in', (tester) async {
+    await open(tester, _SignInApi(refusals: const [_noAccount]));
+    await sendCode(tester);
+    await enterCode(tester);
+    expect(fieldNamed('Full name'), findsOneWidget);
+
+    await press(tester, 'Already have an account? Sign in');
 
     expect(find.text('Welcome back'), findsOneWidget);
-    expect(label('Email address'), findsOneWidget);
+    expect(fieldNamed('Full name'), findsNothing);
+    expect(find.text('SEND CODE ON WHATSAPP'), findsOneWidget);
+  });
+
+  testWidgets('an email already in use is shown on its field and corrected without a new code', (tester) async {
+    final api = _SignInApi(refusals: const [
+      BusinessRuleFailure('EMAIL_IN_USE', 'That email is taken.', fieldErrors: {
+        'email': ['That email is taken.'],
+      }),
+    ]);
+    await open(tester, api, at: Routes.signUp);
+    await fillSignUp(tester);
+    await sendCode(tester);
+    await enterCode(tester, button: 'CREATE ACCOUNT');
+    expect(find.text('That email is taken.'), findsOneWidget);
+
+    await tester.enterText(fieldNamed('Email address'), 'asha.k@example.com');
+    await press(tester, 'CREATE ACCOUNT');
+
+    expect(api.sent, hasLength(1));
+    expect(api.verified.last['email'], 'asha.k@example.com');
+    expect(find.text('You are signed in.'), findsOneWidget);
+  });
+
+  testWidgets('the number can be changed from the code step', (tester) async {
+    await open(tester, _SignInApi());
+    await sendCode(tester);
+
+    await press(tester, 'Use a different mobile number');
+
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(fieldNamed('Mobile number'), findsOneWidget);
+    await waitForResend(tester);
   });
 }

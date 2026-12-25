@@ -45,7 +45,7 @@ class AnyApi implements ApiClient {
 /// in `app_router.dart` actually got one, so a screen added later without its
 /// tab fails here rather than shipping with no bar.
 void main() {
-  /// Signed in, because `guestRedirect` sends a guest away from checkout,
+  /// Signed in, because `accessRedirect` sends a guest away from checkout,
   /// orders and the profile - and those are exactly the pushed screens.
   Future<void> openAt(WidgetTester tester, String location) async {
     final store = InMemorySecureStore();
@@ -139,6 +139,7 @@ void main() {
     '/orders': NavTab.currentOrder,
     '/orders/FX10248': NavTab.currentOrder,
     '/account/profile': null,
+    '/account/approval': null,
     '/account/addresses': null,
     '/account/addresses/new': null,
     '/account/notifications': null,

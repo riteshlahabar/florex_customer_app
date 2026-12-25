@@ -77,6 +77,16 @@ class CartTotals {
     required this.itemCount,
   });
 
+  const CartTotals.zero()
+      : subtotal = _zero,
+        discount = _zero,
+        deliveryCharge = _zero,
+        tax = _zero,
+        total = _zero,
+        itemCount = 0;
+
+  static const _zero = Money(paise: 0, display: '₹0');
+
   factory CartTotals.fromJson(Map<String, dynamic> json) => CartTotals(
         subtotal: Money.fromJson(json.obj('subtotal')),
         discount: Money.fromJson(json.obj('discount')),
@@ -97,6 +107,14 @@ class CartTotals {
 @immutable
 class Cart {
   const Cart({required this.lines, required this.totals, required this.hasUnavailableItems, this.couponCode, this.couponDescription});
+
+  /// No lines and nothing to pay: whoever may not buy has no cart.
+  const Cart.empty()
+      : lines = const [],
+        totals = const CartTotals.zero(),
+        hasUnavailableItems = false,
+        couponCode = null,
+        couponDescription = null;
 
   factory Cart.fromJson(Map<String, dynamic> json) {
     final coupon = json.objOrNull('coupon');

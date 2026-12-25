@@ -88,6 +88,12 @@ class AppDrawer extends ConsumerWidget {
                   title: 'Profile',
                   onTap: () => _open(context, Routes.profile),
                 ),
+                if (user != null)
+                  DrawerMenuItem(
+                    icon: Icons.verified_user_outlined,
+                    title: 'Account status',
+                    onTap: () => _open(context, Routes.approval),
+                  ),
                 DrawerMenuItem(
                   icon: Icons.location_on_outlined,
                   title: 'Saved addresses',

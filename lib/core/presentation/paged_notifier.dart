@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../error/error_mapper.dart';
 import '../error/failure.dart';
 import '../network/api_response.dart';
+import 'async_value_x.dart';
 
 /// The state of an infinitely scrolling list.
 @immutable
@@ -28,6 +29,9 @@ class PagedState<T> {
 /// Base for every paginated list (products, search, orders, notifications,
 /// wishlist). A new list is a subclass with one [fetchPage] - the paging logic
 /// itself is never edited (open/closed).
+///
+/// Every change below starts from [CurrentAsyncValue.currentValue]: a list that
+/// is being loaded again must not be put back as it was, prices included.
 abstract class PagedNotifier<T> extends AsyncNotifier<PagedState<T>> {
   Future<Paged<T>> fetchPage(int page);
 
@@ -38,7 +42,10 @@ abstract class PagedNotifier<T> extends AsyncNotifier<PagedState<T>> {
   }
 
   Future<void> loadMore() async {
-    final current = state.value;
+    // This build's own ref: once the list is built again (the customer signed
+    // out, a filter changed) it is unmounted and the late page is dropped.
+    final ref = this.ref;
+    final current = state.currentValue;
     if (current == null || current.isLoadingMore || !current.hasMore) return;
 
     state = AsyncData(current.copyWith(isLoadingMore: true));
@@ -54,14 +61,14 @@ abstract class PagedNotifier<T> extends AsyncNotifier<PagedState<T>> {
 
   /// Replaces one item in place (e.g. a notification marked read).
   void replaceWhere(bool Function(T item) test, T Function(T item) update) {
-    final current = state.value;
+    final current = state.currentValue;
     if (current == null) return;
     state = AsyncData(current.copyWith(items: [for (final item in current.items) test(item) ? update(item) : item]));
   }
 
   /// Drops items in place (e.g. a deleted notification, an unsaved product).
   void removeWhere(bool Function(T item) test) {
-    final current = state.value;
+    final current = state.currentValue;
     if (current == null) return;
     state = AsyncData(current.copyWith(items: current.items.where((item) => !test(item)).toList(growable: false)));
   }

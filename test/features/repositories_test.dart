@@ -4,7 +4,8 @@ import 'package:customer_florex_app/core/network/token_refresher.dart';
 import 'package:customer_florex_app/core/storage/cart_token_store.dart';
 import 'package:customer_florex_app/core/storage/secure_store.dart';
 import 'package:customer_florex_app/core/storage/session_store.dart';
-import 'package:customer_florex_app/features/auth/domain/sign_in_mode.dart';
+import 'package:customer_florex_app/features/auth/domain/business_details.dart';
+import 'package:customer_florex_app/features/auth/domain/sign_up_details.dart';
 import 'package:customer_florex_app/features/auth/data/auth_repository_impl.dart';
 import 'package:customer_florex_app/features/cart/data/cart_repository_impl.dart';
 import 'package:customer_florex_app/features/content/data/content_repository_impl.dart';
@@ -48,7 +49,7 @@ void main() {
       await repo.mergeGuestCart();
       verifyNever(() => api.post('/cart/merge'));
 
-      await tokens.save('A' * 40);
+      await store.write(SecureCartTokenStore.key, 'A' * 40);
       await repo.mergeGuestCart();
       verify(() => api.post('/cart/merge')).called(1);
       expect(await tokens.read(), isNull);
@@ -66,13 +67,13 @@ void main() {
         api: api,
         sessions: sessions,
         refresher: MockRefresher(),
-      ).requestOtp('  Asha@Example.com  ');
+      ).requestOtp('9876543210');
 
       expect(challenge.resendIn, const Duration(seconds: 45));
       expect(challenge.expiresIn, const Duration(minutes: 7));
       // Read, never assumed: the admin can change the length.
       expect(challenge.codeLength, 5);
-      verify(() => api.post('/auth/otp/send', body: {'email': 'Asha@Example.com'})).called(1);
+      verify(() => api.post('/auth/otp/send', body: {'phone': '9876543210'})).called(1);
     });
 
     test('verifying a code stores the session and returns the user', () async {
@@ -85,20 +86,37 @@ void main() {
         api: api,
         sessions: sessions,
         refresher: MockRefresher(),
-      ).verifyOtp(email: 'asha@example.com', code: ' 123456 ', mode: SignInMode.signup, name: '  Asha ');
+      ).verifyOtp(
+        phone: '9876543210',
+        code: ' 123456 ',
+        signUp: const SignUpDetails(
+          name: '  Asha ',
+          email: ' asha@example.com ',
+          business: BusinessDetails(type: CustomerType.business, businessName: ' Asha Flowers ', gstin: '27abcde1234f1z5'),
+        ),
+      );
 
       expect(user.email, 'asha@example.com');
-      expect(user.phone, isNull);
+      expect(user.phone, '9876543210');
       expect((await sessions.read())!.token, 'sanctum-token');
       verify(
         () => api.post(
           '/auth/otp/verify',
-          body: {'email': 'asha@example.com', 'code': '123456', 'mode': 'signup', 'name': 'Asha'},
+          body: {
+            'phone': '9876543210',
+            'code': '123456',
+            'mode': 'signup',
+            'name': 'Asha',
+            'email': 'asha@example.com',
+            'customer_type': 'business',
+            'business_name': 'Asha Flowers',
+            'gstin': '27ABCDE1234F1Z5',
+          },
         ),
       ).called(1);
     });
 
-    test('a login sends the mode and never a name', () async {
+    test('a login sends the number, the code and the mode, and nothing else', () async {
       final sessions = SecureSessionStore(store);
       when(
         () => api.post('/auth/otp/verify', body: any(named: 'body')),
@@ -108,14 +126,14 @@ void main() {
         api: api,
         sessions: sessions,
         refresher: MockRefresher(),
-      ).verifyOtp(email: 'asha@example.com', code: '123456', mode: SignInMode.login, name: 'Asha');
+      ).verifyOtp(phone: '9876543210', code: '123456');
 
       verify(
-        () => api.post('/auth/otp/verify', body: {'email': 'asha@example.com', 'code': '123456', 'mode': 'login'}),
+        () => api.post('/auth/otp/verify', body: {'phone': '9876543210', 'code': '123456', 'mode': 'login'}),
       ).called(1);
     });
 
-    test('a profile edit sends the name and phone, never the email identity', () async {
+    test('a profile edit sends the name and email, never the mobile number', () async {
       final sessions = SecureSessionStore(store);
       when(() => api.patch('/me', body: any(named: 'body'))).thenAnswer((_) async => ok(userJson()));
 
@@ -123,9 +141,23 @@ void main() {
         api: api,
         sessions: sessions,
         refresher: MockRefresher(),
-      ).update(name: ' Asha K ', phone: ' 9822001100 ');
+      ).update(name: ' Asha K ', email: ' asha.k@example.com ');
 
-      verify(() => api.patch('/me', body: {'name': 'Asha K', 'phone': '9822001100'})).called(1);
+      verify(() => api.patch('/me', body: {'name': 'Asha K', 'email': 'asha.k@example.com'})).called(1);
+    });
+
+    test('business details asked for go with the profile, without the fields an individual has not', () async {
+      when(() => api.patch('/me', body: any(named: 'body'))).thenAnswer((_) async => ok(userJson()));
+
+      await AuthRepositoryImpl(api: api, sessions: SecureSessionStore(store), refresher: MockRefresher()).update(
+        name: 'Asha',
+        email: 'asha@example.com',
+        business: const BusinessDetails(type: CustomerType.individual, businessName: 'Left over', gstin: 'Left over'),
+      );
+
+      verify(
+        () => api.patch('/me', body: {'name': 'Asha', 'email': 'asha@example.com', 'customer_type': 'individual'}),
+      ).called(1);
     });
 
     test('sign-out clears the local session even when the server call fails', () async {

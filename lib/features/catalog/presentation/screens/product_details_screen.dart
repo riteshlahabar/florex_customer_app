@@ -13,12 +13,15 @@ import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../app/presentation/router/app_routes.dart';
 import '../../../app/presentation/router/navigation.dart';
+import '../../../auth/domain/price_access.dart';
+import '../../../auth/presentation/price_access_providers.dart';
 import '../../../cart/presentation/cart_view_model.dart';
 import '../../../delivery/presentation/widgets/pincode_check_panel.dart';
 import '../../../wishlist/presentation/saved_products.dart';
 import '../../domain/product.dart';
 import '../../domain/product_detail.dart';
 import '../catalog_providers.dart';
+import '../widgets/product_access_actions.dart';
 import '../widgets/product_buy_actions.dart';
 import '../widgets/product_card_actions.dart';
 import '../widgets/product_gallery.dart';
@@ -43,14 +46,17 @@ class ProductDetailsScreen extends ConsumerStatefulWidget {
 
 class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen>
     with ProductCardActions {
-  ProductVariant? _selected;
+  /// The id only: the variant itself carries a price, which a reload may
+  /// change or take away.
+  int? _selectedId;
   bool _isAdding = false;
   bool _isBuying = false;
   bool _isSaving = false;
 
   /// The variant in play: the customer's choice, else the product's default
   /// (or, when that has sold out, an option still in stock).
-  ProductVariant? _variantFor(Product product) => _selected ?? product.preferredVariant;
+  ProductVariant? _variantFor(Product product) =>
+      product.variants.where((variant) => variant.id == _selectedId).firstOrNull ?? product.preferredVariant;
 
   Future<void> _addToCart(Product product, {required bool thenCheckout}) async {
     final variant = _variantFor(product);
@@ -64,7 +70,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen>
     if (!mounted) return;
     setState(() => thenCheckout ? _isBuying = false : _isAdding = false);
 
-    final ok = reportMutation(
+    final ok = reportOrSignIn(
       context,
       failure,
       successMessage: thenCheckout ? null : '${product.name} added to cart',
@@ -94,12 +100,13 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen>
         skeleton: const LoadingBlock(height: 420),
         builder: (context, data) => _Body(
           detail: data,
+          access: ref.watch(priceAccessProvider),
           selected: _variantFor(data.product),
           isSaved: ref.watch(savedProductIdsProvider).contains(data.product.id),
           isSaving: _isSaving,
           isAdding: _isAdding,
           isBuying: _isBuying,
-          onSelectVariant: (variant) => setState(() => _selected = variant),
+          onSelectVariant: (variant) => setState(() => _selectedId = variant.id),
           onSave: () => _save(data.product.id),
           onAddToCart: () => _addToCart(data.product, thenCheckout: false),
           onBuyNow: () => _addToCart(data.product, thenCheckout: true),
@@ -112,6 +119,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen>
 class _Body extends StatelessWidget {
   const _Body({
     required this.detail,
+    required this.access,
     required this.selected,
     required this.isSaved,
     required this.isSaving,
@@ -124,6 +132,7 @@ class _Body extends StatelessWidget {
   });
 
   final ProductDetail detail;
+  final PriceAccess access;
   final ProductVariant? selected;
   final bool isSaved;
   final bool isSaving;
@@ -138,9 +147,9 @@ class _Body extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final price = selected?.price ?? _product.priceFrom;
+    final price = access.isOpen ? selected?.price ?? _product.priceFrom : null;
     final mrp = selected?.mrp ?? _product.mrp;
-    final discount = selected?.discountPercent ?? _product.discountPercent;
+    final discount = access.isOpen ? selected?.discountPercent ?? _product.discountPercent : 0;
     final unit = (selected ?? _product.defaultVariant)?.unit;
 
     return ListView(
@@ -181,10 +190,11 @@ class _Body extends StatelessWidget {
             unit: unit,
           )
         else
-          Text('Price on request', style: AppText.bodySmall),
+          Text(access.isOpen ? 'Price on request' : access.priceLabel, style: AppText.bodySmall),
         ProductVariants(
           variants: _product.variants,
           selectedId: selected?.id,
+          closedPriceLabel: access.isOpen ? null : access.priceLabel,
           onSelect: onSelectVariant,
         ),
         const SizedBox(height: AppDimens.gapLg),
@@ -214,18 +224,21 @@ class _Body extends StatelessWidget {
           style: AppText.micro,
         ),
         const SizedBox(height: AppDimens.gapMd),
-        ProductBuyActions(
-          isAvailable: _product.isAvailable,
-          isInStock: _product.isInStockFor(selected),
-          isSaved: isSaved,
-          isSaving: isSaving,
-          isAdding: isAdding,
-          isBuying: isBuying,
-          buyLabel: price == null ? 'Buy now' : 'Buy now · ${price.display}',
-          onSave: onSave,
-          onAddToCart: onAddToCart,
-          onBuyNow: onBuyNow,
-        ),
+        if (_product.isAvailable && !access.isOpen)
+          ProductAccessActions(access: access, isSaved: isSaved, isSaving: isSaving, onSave: onSave)
+        else
+          ProductBuyActions(
+            isAvailable: _product.isAvailable,
+            isInStock: _product.isInStockFor(selected),
+            isSaved: isSaved,
+            isSaving: isSaving,
+            isAdding: isAdding,
+            isBuying: isBuying,
+            buyLabel: price == null ? 'Buy now' : 'Buy now · ${price.display}',
+            onSave: onSave,
+            onAddToCart: onAddToCart,
+            onBuyNow: onBuyNow,
+          ),
         ProductReviews(
           rating: _product.rating,
           reviews: detail.reviews.items,

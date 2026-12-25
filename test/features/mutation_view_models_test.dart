@@ -27,6 +27,11 @@ import '../support/screen_api.dart';
 
 class _MockCart extends Mock implements CartRepository {}
 
+class _NoOldCart implements CartMerger {
+  @override
+  Future<void> mergeGuestCart() async {}
+}
+
 class _MockCatalog extends Mock implements CatalogRepository {}
 
 class _MockAddresses extends Mock implements AddressRepository {}
@@ -75,6 +80,8 @@ void main() {
       final detail = ProductDetail.fromJson((await ScreenApi().get('/products/red-roses')).object);
       when(() => catalog.product(any())).thenAnswer((_) async => detail);
       container = ProviderContainer.test(overrides: [
+        sessionViewModelProvider.overrideWith(_SignedIn.new),
+        cartMergerProvider.overrideWithValue(_NoOldCart()),
         catalogRepositoryProvider.overrideWithValue(catalog),
         cartRepositoryProvider.overrideWithValue(cart),
       ]);
@@ -120,7 +127,11 @@ void main() {
       final pending = Completer<Cart>();
       when(() => cart.updateQuantity(7, 3)).thenAnswer((_) => pending.future);
       when(() => cart.remove(7)).thenThrow(const NetworkFailure());
-      final container = ProviderContainer.test(overrides: [cartRepositoryProvider.overrideWithValue(cart)]);
+      final container = ProviderContainer.test(overrides: [
+        sessionViewModelProvider.overrideWith(_SignedIn.new),
+        cartMergerProvider.overrideWithValue(_NoOldCart()),
+        cartRepositoryProvider.overrideWithValue(cart),
+      ]);
       final busy = container.listen(cartLineEditViewModelProvider, (_, _) {});
       final vm = container.read(cartLineEditViewModelProvider.notifier);
 
@@ -189,13 +200,13 @@ void main() {
       container.listen(profileViewModelProvider, (_, _) {});
       final vm = container.read(profileViewModelProvider.notifier);
 
-      when(() => profile.update(name: any(named: 'name'), phone: any(named: 'phone'))).thenThrow(_invalid);
-      await vm.save(name: 'A');
+      when(() => profile.update(name: any(named: 'name'), email: any(named: 'email'))).thenThrow(_invalid);
+      await vm.save(name: 'A', email: 'asha@example.com');
       expect(container.read(profileViewModelProvider).errorFor('name'), 'Too short.');
 
-      when(() => profile.update(name: any(named: 'name'), phone: any(named: 'phone')))
+      when(() => profile.update(name: any(named: 'name'), email: any(named: 'email')))
           .thenAnswer((_) async => User.fromJson({...userJson(), 'name': 'Asha Patil'}));
-      expect(await vm.save(name: 'Asha Patil'), isNull);
+      expect(await vm.save(name: 'Asha Patil', email: 'asha@example.com'), isNull);
       expect(container.read(profileViewModelProvider).failure, isNull);
       expect(container.read(sessionViewModelProvider).value!.name, 'Asha Patil');
     });
