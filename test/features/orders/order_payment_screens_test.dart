@@ -39,7 +39,7 @@ const _receipt = PaymentReceipt(
 void main() {
   Future<AppHarness> open(WidgetTester tester, String location, ScreenApi api, {PaymentGateway? gateway}) =>
       AppHarness.open(tester, location, api: api, overrides: [
-        if (gateway != null) paymentGatewayProvider.overrideWithValue(gateway),
+        paymentGatewayProvider.overrideWithValue(gateway ?? const UnavailablePaymentGateway()),
         checkoutDraftProvider.overrideWith(_ReadyDraft.new),
       ]);
 
