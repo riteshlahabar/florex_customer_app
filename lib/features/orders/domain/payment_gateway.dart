@@ -3,9 +3,8 @@ import 'package:flutter/foundation.dart';
 import '../../../core/error/failure.dart';
 import 'payment_request.dart';
 
-/// Opens the payment window for an order. The Razorpay implementation is one
-/// class plus the binding in `paymentGatewayProvider`; until the keys arrive
-/// [UnavailablePaymentGateway] is bound.
+/// Opens the payment window for an order. `paymentGatewayProvider` binds the
+/// Razorpay implementation, or [UnavailablePaymentGateway] where it cannot run.
 ///
 /// The app never decides that a payment succeeded or failed: whatever comes
 /// back here, the server is asked (business rule 3).

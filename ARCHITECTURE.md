@@ -32,15 +32,14 @@ All concrete classes are built in Riverpod providers:
 - `features/<f>/presentation/*_providers.dart` — one private provider builds
   the impl; public providers expose it typed as each interface it implements.
 
-Tests and future integrations (FCM, Razorpay) swap a dependency by
-overriding one provider.
+Tests and future integrations (FCM) swap a dependency by overriding one
+provider.
 
 ## Integration seams (waiting on configuration)
 
 | Seam | Interface | Current binding | Replace with |
 |---|---|---|---|
 | Push token | `PushTokenProvider` | `NoPushTokenProvider` | FCM implementation |
-| Payment | `PaymentGateway` | `UnavailablePaymentGateway` | Razorpay implementation: one class, bound in `paymentGatewayProvider` (see Payment) |
 
 ## Navigation
 
@@ -132,15 +131,21 @@ auto-disposed, so an order being checked is not offered Pay now again on another
 2. `required` false: the server's test mode (`RAZORPAY_BYPASS`), or already paid. The
    gateway is skipped and the order is read back from the server. Checkout says that no
    money is taken when the quote has `payment_test_mode`.
-3. `required` true: `PaymentGateway.pay` opens the window with `PaymentCheckout`. If the
-   server sent no Razorpay order, Pay now stays.
+3. `required` true: `PaymentGateway.pay` opens the window with `PaymentCheckout`, limited to
+   the time left until `expires_at`. If the server sent no Razorpay order, Pay now stays.
+   `RazorpayPaymentGateway` is the only class that knows the `razorpay_flutter` plugin.
 4. `PaymentReceipt` goes to `POST /payments/verify`. `PaymentCancelled`, `PaymentFailed`
-   or a gateway that throws: `GET /payments/{number}` says whether it is unpaid.
+   (an external wallet included) or a gateway that throws: `GET /payments/{number}` says
+   whether it is unpaid.
 5. `PAYMENT_PENDING` or a lost connection after paying: phase `checking`. The status is
    asked again on `checkDelays` (about seven minutes) and by "Check again"; Pay now is
    not offered. A receipt the server has not answered yet is sent again.
 6. `ORDER_ALREADY_PAID`, `ORDER_EXPIRED`, `ORDER_CANCELLED`, `ORDER_NOT_PAYABLE`: Pay now
    goes and the order is reloaded.
+
+The key id comes from the server with every payment; the app holds none. Native setup:
+Android needs none (the SDK brings its R8 rules and UPI app queries), iOS lists the UPI
+apps in `Info.plist` (`LSApplicationQueriesSchemes`).
 
 The checking state lives in memory. After an app restart Pay now is offered again; the
 server looks for an earlier payment before it opens a new one.

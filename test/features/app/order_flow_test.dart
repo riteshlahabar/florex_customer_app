@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/fixtures.dart';
+import '../../support/razorpay_channel.dart';
 import '../../support/screen_api.dart';
 import '../../support/screen_api_orders.dart';
 
@@ -66,6 +67,8 @@ void main() {
   }
 
   testWidgets('an order the server left unpaid is shown as waiting for payment', (tester) async {
+    final window = RazorpayChannel()..onOpen = () => RazorpayChannel.failed(2);
+    addTearDown(RazorpayChannel.remove);
     final api = ScreenApi(isTestMode: true);
     await open(tester, '/checkout/payment', api);
 
@@ -73,6 +76,7 @@ void main() {
     await settle(tester);
 
     expect(api.posted['/orders'], containsPair('payment_method', 'razorpay'));
+    expect(window.opened, hasLength(1));
     expect(find.textContaining('with love'), findsNothing);
     expect(find.textContaining('Your order is saved but not paid yet'), findsOneWidget);
     expect(find.text('AWAITING PAYMENT'), findsOneWidget);

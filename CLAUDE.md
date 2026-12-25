@@ -12,6 +12,7 @@ The Florex customer app (Flutter). It talks only to the Laravel API in
 | Pattern | **MVVM**: View (widget) → ViewModel (Notifier/AsyncNotifier) → Repository interface |
 | HTTP | `dio`, wrapped behind `ApiClient` |
 | Token storage | `flutter_secure_storage`, wrapped behind `SecureStore` |
+| Payment window | `razorpay_flutter`, wrapped behind `PaymentGateway` |
 | Tests | `flutter_test` + `mocktail` |
 | JSON | Hand-written `fromJson` using `core/json/json_reader.dart`. No codegen (freezed/json_serializable) — fewer packages, strict parsing, no build_runner step. |
 
