@@ -17,6 +17,9 @@ const _protectedPrefixes = <String>[
   Routes.review,
 ];
 
+/// Whether [uri] is one of the app pages that need a session.
+bool isProtected(Uri uri) => _isUnderAny(uri.path, _protectedPrefixes);
+
 /// The query parameter that carries the page to open after signing in.
 const returnToParameter = 'from';
 
@@ -25,7 +28,7 @@ const returnToParameter = 'from';
 /// status. Returning null means "let this navigation happen".
 String? accessRedirect({required Uri uri, required PriceAccess access}) {
   if (access.status == null) {
-    return _isUnderAny(uri.path, _protectedPrefixes) ? signInLocation(returnTo: uri.toString()) : null;
+    return isProtected(uri) ? signInLocation(returnTo: uri.toString()) : null;
   }
   return !access.isOpen && _isUnder(uri.path, Routes.checkout) ? Routes.approval : null;
 }
@@ -36,13 +39,17 @@ String signInLocation({bool signUp = false, String? returnTo}) => Uri(
       queryParameters: returnTo == null ? null : {returnToParameter: returnTo},
     ).toString();
 
+/// The splash screen, going on to [uri] once the saved session has been read.
+String openingLocation(Uri uri) =>
+    Uri(path: Routes.splash, queryParameters: {returnToParameter: uri.toString()}).toString();
+
 /// The page to open after signing in, as [uri] names it. Only one of the
 /// app's own protected pages: a link must not choose any other destination.
 String? returnToOf(Uri uri) {
   final target = uri.queryParameters[returnToParameter];
   final parsed = target == null ? null : Uri.tryParse(target);
   if (parsed == null || parsed.hasScheme || parsed.hasAuthority) return null;
-  return _isUnderAny(parsed.path, _protectedPrefixes) ? target : null;
+  return isProtected(parsed) ? target : null;
 }
 
 bool _isUnderAny(String path, Iterable<String> prefixes) => prefixes.any((prefix) => _isUnder(path, prefix));

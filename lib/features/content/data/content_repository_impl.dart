@@ -29,6 +29,10 @@ class ContentRepositoryImpl implements ContentRepository, ContactRepository {
       (await _api.get('/content/faqs')).objects.map(FaqGroup.fromJson).toList(growable: false);
 
   @override
+  Future<List<MenuItem>> serviceLinks() async =>
+      (await _api.get('/content/menus/footer_service')).objects.map(MenuItem.fromJson).toList(growable: false);
+
+  @override
   Future<String> send(ContactMessage message) async {
     final data = (await _api.post('/content/contact', body: message.toJson())).object;
     return data['message'] is String ? data['message'] as String : 'Thank you.';

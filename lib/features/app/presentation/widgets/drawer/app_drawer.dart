@@ -7,6 +7,7 @@ import '../../../../../core/theme/app_colors.dart';
 import '../../../../../core/theme/app_dimens.dart';
 import '../../../../../core/theme/app_text_styles.dart';
 import '../../../../auth/presentation/session_view_model.dart';
+import '../../../../content/presentation/content_providers.dart';
 import '../../../../notifications/presentation/notifications_view_model.dart';
 import '../../app_providers.dart';
 import '../../router/app_routes.dart';
@@ -116,6 +117,12 @@ class AppDrawer extends ConsumerWidget {
                   title: 'Help & support',
                   onTap: () => _open(context, Routes.help),
                 ),
+                for (final link in ref.watch(policyLinksProvider).value ?? const <PolicyLink>[])
+                  DrawerMenuItem(
+                    icon: Icons.description_outlined,
+                    title: link.label,
+                    onTap: () => _open(context, link.route),
+                  ),
                 if (user != null) ...[
                   const Divider(height: AppDimens.gapXl, indent: AppDimens.gutter, endIndent: AppDimens.gutter),
                   DrawerMenuItem(

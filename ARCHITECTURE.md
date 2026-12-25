@@ -39,7 +39,13 @@ provider.
 
 | Seam | Interface | Current binding | Replace with |
 |---|---|---|---|
-| Push token | `PushTokenProvider` | `NoPushTokenProvider` | FCM implementation |
+| Push token | `PushTokenProvider` | `NoPushTokenProvider` | FCM implementation (needs `firebase_core` and `firebase_messaging`, waiting for the owner's approval) |
+
+Push is otherwise ready: the token is registered after sign-in and removed at sign-out, and
+`notificationTarget` (`router/notification_target.dart`) already turns a notification's action into a
+page. An FCM tap handler only has to pass it `{type: action_type, order_number: action_order_number}`
+from the message and open the answer with `goTo`. Ask for the notification permission when the customer
+has a reason to say yes (after an order), never at the first start.
 
 ## Navigation
 
@@ -68,6 +74,42 @@ there is no tab to go to before signing in.
 Tapping a tab uses `go`, never `push`, so the bar leaves a pushed screen rather
 than stacking another copy of the tab on top of it. `FlorexNavigation.goTo`
 (`router/navigation.dart`) makes the same distinction for in-page links.
+
+### Links from outside the app
+
+A tapped `https://<store>/product/red-roses` opens the app on that product. Flutter hands the whole
+address to go_router; `appRedirect` (`router/app_redirect.dart`) runs on every navigation:
+
+1. `deepLinkLocation` accepts only `https` and the store's own host (`AppConfig.linkHost`, the API's
+   host) and reads only the **path**; a query string or fragment is dropped, so a link can carry no
+   token, code or onward page. Anything else opens Home.
+2. `routeForStorePath` (`router/store_paths.dart`) is the one map from website paths to routes, used by
+   admin-authored links and policy links too. It never answers a checkout page.
+3. `accessRedirect` then guards the page as always: an order asks a guest to sign in and comes back, and
+   the server answers "not found" for another customer's order.
+
+While the saved session is still being read, a page that needs one waits on the splash screen (`/`).
+
+Android claims `/shop`, `/categories`, `/offers`, `/product/`, `/category/` and `/account/orders` in its
+manifest; iOS reads the same list from the website (`Content\Support\AppLinks`). Never claim staff,
+checkout, payment or account-deletion pages: they belong in the browser. Links open the app only after
+the website serves the two `/.well-known` files, which need the signing fingerprint and Apple team id in
+the backend `.env` (`APP_LINK_ANDROID_SHA256`, `APP_LINK_APPLE_TEAM_ID`).
+
+If the website moves to another host, change all three: `FLOREX_API_BASE_URL`, `florexLinkHost` in
+`android/gradle.properties`, `FLOREX_LINK_HOST` in `ios/Flutter/App.xcconfig`.
+
+### Before the app: update and introduction
+
+`StartGate` (above the router, so a link is still followed afterwards) shows, in this order:
+
+- `UpdateRequiredScreen` when the build is older than `versions.<platform>.minimum`. There is no way past it.
+- the introduction, once per phone. Words, pictures and the on/off switch are the admin's **Mobile app**
+  settings (`app.intro_*`). No connection within four seconds: the app opens and tries again next start.
+
+A build older than `latest` gets `UpdateBanner` on Home instead, until "Later". The update button opens
+the store address from the server, only if it is a Google Play or App Store page, through
+`ExternalLinkOpener` - a small channel in `MainActivity.kt` and `AppDelegate.swift`, so no package.
 
 ## Auth and session
 

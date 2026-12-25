@@ -33,6 +33,29 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- App links: these pages of the FLOREX website open in the app.
+                 Only the pages it has a screen for. Everything else - staff
+                 pages, checkout, payment, policies - stays in the browser.
+                 Android checks the claim against
+                 https://<host>/.well-known/assetlinks.json. The host is
+                 florexLinkHost in gradle.properties; the Dart side is
+                 router/deep_link.dart. -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="true"/>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https"/>
+                <data android:host="${florexLinkHost}"/>
+                <data android:path="/shop"/>
+                <data android:path="/categories"/>
+                <data android:path="/offers"/>
+                <data android:path="/account/orders"/>
+                <data android:pathPrefix="/product/"/>
+                <data android:pathPrefix="/category/"/>
+                <data android:pathPrefix="/offers/"/>
+                <data android:pathPrefix="/account/orders/"/>
+            </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

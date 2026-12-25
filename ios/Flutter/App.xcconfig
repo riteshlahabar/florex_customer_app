@@ -1,0 +1,6 @@
+// Settings of the FLOREX app itself, included by Debug.xcconfig and
+// Release.xcconfig.
+
+// The website whose links open in the app, as in FLOREX_API_BASE_URL and
+// florexLinkHost in android/gradle.properties. Used by Runner.entitlements.
+FLOREX_LINK_HOST = florex.turnkeyinfotech.live

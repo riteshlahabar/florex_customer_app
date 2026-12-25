@@ -1,13 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../addresses/presentation/screens/address_book_screen.dart';
+import '../../../../core/di/core_providers.dart';
 import '../../../addresses/presentation/screens/address_form_screen.dart';
 import '../../../addresses/presentation/screens/address_selection_screen.dart';
 import '../../../auth/presentation/price_access_providers.dart';
-import '../../../auth/presentation/screens/approval_status_screen.dart';
-import '../../../auth/presentation/screens/profile_screen.dart';
 import '../../../cart/presentation/screens/cart_screen.dart';
 import '../../../catalog/presentation/screens/categories_screen.dart';
 import '../../../catalog/presentation/screens/offers_screen.dart';
@@ -15,20 +13,22 @@ import '../../../catalog/presentation/screens/product_details_screen.dart';
 import '../../../catalog/presentation/screens/product_listing_screen.dart';
 import '../../../catalog/presentation/screens/review_form_screen.dart';
 import '../../../catalog/presentation/screens/search_screen.dart';
-import '../../../content/presentation/screens/content_page_screen.dart';
 import '../../../content/presentation/screens/home_screen.dart';
 import '../../../delivery/presentation/screens/delivery_schedule_screen.dart';
-import '../../../notifications/presentation/screens/notifications_help_screen.dart';
 import '../../../orders/presentation/screens/checkout_screen.dart';
 import '../../../orders/presentation/screens/current_order_screen.dart';
 import '../../../orders/presentation/screens/order_details_screen.dart';
 import '../../../orders/presentation/screens/order_placed_screen.dart';
 import '../../../orders/presentation/screens/orders_screen.dart';
 import '../../../wishlist/presentation/screens/wishlist_screen.dart';
+import '../screens/opening_screen.dart';
+import '../screens/route_not_found_screen.dart';
 import '../widgets/nav_scaffold.dart';
 import '../widgets/nav_tabs.dart';
 import '../widgets/tab_shell.dart';
 import 'access_listeners.dart';
+import 'account_routes.dart';
+import 'app_redirect.dart';
 import 'app_routes.dart';
 import 'auth_routes.dart';
 import 'guarded_routes.dart';
@@ -53,9 +53,17 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: Routes.home,
     refreshListenable: refresh,
-    redirect: (_, state) => accessRedirect(uri: state.uri, access: ref.read(priceAccessProvider)),
+    redirect: (_, state) => appRedirect(
+      uri: state.uri,
+      access: ref.read(priceAccessProvider),
+      linkHost: ref.read(appConfigProvider).linkHost,
+    ),
     routes: [
-      GoRoute(path: Routes.splash, redirect: (_, _) => Routes.home),
+      GoRoute(
+        path: Routes.splash,
+        name: RouteNames.splash,
+        builder: (_, state) => OpeningScreen(next: returnToOf(state.uri) ?? Routes.home),
+      ),
       ...authRoutes,
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => TabShell(shell: shell),
@@ -176,57 +184,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ],
       ),
 
-      // Profile and the drawer's screens: no tab is theirs, so none is lit.
-      GoRoute(path: Routes.account, redirect: (_, _) => Routes.profile),
-      GoRoute(
-        path: Routes.profile,
-        name: RouteNames.profile,
-        builder: (_, _) => const NavScaffold(tab: null, child: ProfileScreen()),
-      ),
-      GoRoute(
-        path: Routes.approval,
-        name: RouteNames.approval,
-        builder: (_, _) => const NavScaffold(tab: null, child: ApprovalStatusScreen()),
-      ),
-      GoRoute(
-        path: Routes.addresses,
-        name: RouteNames.addresses,
-        builder: (_, _) => const NavScaffold(tab: null, child: AddressBookScreen()),
-        routes: [
-          GoRoute(
-            path: 'new',
-            name: RouteNames.addressForm,
-            builder: (_, _) => const NavScaffold(tab: null, child: AddressFormScreen()),
-          ),
-          GoRoute(
-            path: ':id',
-            builder: (_, state) => NavScaffold(
-              tab: null,
-              child: AddressFormScreen(addressId: int.tryParse(state.pathParameters['id'] ?? '')),
-            ),
-          ),
-        ],
-      ),
-      GoRoute(
-        path: Routes.notifications,
-        name: RouteNames.notifications,
-        builder: (_, _) => const NavScaffold(tab: null, child: NotificationsHelpScreen()),
-      ),
-      GoRoute(
-        path: Routes.help,
-        name: RouteNames.help,
-        builder: (_, _) => const NavScaffold(tab: null, child: NotificationsHelpScreen(initialTab: 1)),
-      ),
-      GoRoute(
-        path: '${Routes.page}/:slug',
-        name: RouteNames.page,
-        builder: (_, state) => NavScaffold(
-          tab: null,
-          child: ContentPageScreen(slug: state.pathParameters['slug']!),
-        ),
-      ),
+      ...accountRoutes,
     ],
-    errorBuilder: (context, state) => _RouteNotFound(location: state.uri.toString()),
+    errorBuilder: (_, _) => const RouteNotFoundScreen(),
   );
   openStatusWhenRefused(ref, router);
   return router;
@@ -239,30 +199,3 @@ StatefulShellBranch _branch({
 }) => StatefulShellBranch(
   routes: [GoRoute(path: path, name: name, builder: builder)],
 );
-
-class _RouteNotFound extends StatelessWidget {
-  const _RouteNotFound({required this.location});
-
-  final String location;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    body: Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.local_florist_outlined, size: 34),
-            const SizedBox(height: 12),
-            const Text('That page could not be found.'),
-            const SizedBox(height: 6),
-            Text(location, textAlign: TextAlign.center),
-            const SizedBox(height: 18),
-            FilledButton(onPressed: () => context.go(Routes.home), child: const Text('GO HOME')),
-          ],
-        ),
-      ),
-    ),
-  );
-}

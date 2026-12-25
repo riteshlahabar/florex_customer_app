@@ -14,6 +14,8 @@ The customer mobile client for the Florex flower shop. Customers browse the cata
 - Cart, checkout and order placement
 - Order history and delivery tracking
 - Account profile with photo upload
+- Links to products, categories, offers and orders open in the app
+- Price filter for approved customers, admin-worded intro screens, policy pages, update prompt
 
 ## Technical highlights
 
