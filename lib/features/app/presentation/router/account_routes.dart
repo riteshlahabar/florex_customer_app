@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../../addresses/presentation/screens/address_book_screen.dart';
 import '../../../addresses/presentation/screens/address_form_screen.dart';
 import '../../../auth/presentation/screens/approval_status_screen.dart';
+import '../../../auth/presentation/screens/delete_account_screen.dart';
 import '../../../auth/presentation/screens/profile_screen.dart';
 import '../../../content/presentation/screens/content_page_screen.dart';
 import '../../../notifications/presentation/screens/notifications_help_screen.dart';
@@ -21,6 +22,11 @@ final accountRoutes = <RouteBase>[
     path: Routes.approval,
     name: RouteNames.approval,
     builder: (_, _) => const NavScaffold(tab: null, child: ApprovalStatusScreen()),
+  ),
+  GoRoute(
+    path: Routes.deleteAccount,
+    name: RouteNames.deleteAccount,
+    builder: (_, _) => const NavScaffold(tab: null, child: DeleteAccountScreen()),
   ),
   GoRoute(
     path: Routes.addresses,

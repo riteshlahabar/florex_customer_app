@@ -75,6 +75,10 @@ class SessionViewModel extends AsyncNotifier<User?> {
     });
   }
 
+  /// The account and every session of it are gone on the server, and the token
+  /// is cleared here: nothing is left to sign out of.
+  void accountDeleted() => state = const AsyncData(null);
+
   /// After a profile edit.
   void updateUser(User user) => state = AsyncData(user);
 }

@@ -13,6 +13,7 @@ const _protectedPrefixes = <String>[
   Routes.orderPlaced,
   Routes.profile,
   Routes.approval,
+  Routes.deleteAccount,
   Routes.addresses,
   Routes.review,
 ];

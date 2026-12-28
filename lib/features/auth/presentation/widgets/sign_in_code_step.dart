@@ -62,7 +62,7 @@ class SignInCodeStep extends StatelessWidget {
           onPressed: state.needsNewCode ? null : onVerify,
         ),
         const SizedBox(height: AppDimens.gapSm),
-        OtpResendRow(state: state, onResend: onResend),
+        OtpResendRow(canResend: state.canResend, resendIn: state.resendIn, onResend: onResend),
         Center(
           child: LinkButton(
             label: state.isSignUp ? 'Change my number or details' : 'Use a different mobile number',

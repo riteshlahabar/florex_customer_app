@@ -19,6 +19,9 @@ abstract final class ErrorCode {
 
   static const customerDisabled = 'CUSTOMER_DISABLED';
 
+  /// The account cannot be deleted while an order or a refund is open.
+  static const accountHasOpenOrders = 'ACCOUNT_HAS_OPEN_ORDERS';
+
   /// Prices, the cart and ordering need a customer FLOREX has approved.
   static const approvalRequired = 'APPROVAL_REQUIRED';
 

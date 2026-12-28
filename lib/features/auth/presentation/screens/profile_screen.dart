@@ -3,11 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/presentation/widgets/async_view.dart';
 import '../../../../core/presentation/widgets/florex_app_bar.dart';
+import '../../../../core/presentation/widgets/florex_buttons.dart';
 import '../../../../core/presentation/widgets/florex_form.dart';
 import '../../../../core/presentation/widgets/section_heading.dart';
 import '../../../../core/presentation/widgets/toast.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../app/presentation/router/app_routes.dart';
+import '../../../app/presentation/router/navigation.dart';
 import '../../domain/user.dart';
 import '../business_details_controller.dart';
 import '../profile_view_model.dart';
@@ -121,6 +125,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           'Your mobile number is how you sign in, so it cannot be changed here. '
           'Order emails go to your email address.',
           style: AppText.micro,
+        ),
+        const SizedBox(height: AppDimens.gapLg),
+        Center(
+          child: LinkButton(
+            label: 'Delete my account',
+            color: AppColors.danger,
+            onPressed: () => context.goTo(Routes.deleteAccount),
+          ),
         ),
       ],
     );

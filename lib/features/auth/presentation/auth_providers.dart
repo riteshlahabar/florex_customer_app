@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/di/core_providers.dart';
 import '../../notifications/presentation/notification_providers.dart';
+import '../data/account_deletion_repository_impl.dart';
 import '../data/auth_repository_impl.dart';
 import '../data/avatar_repository_impl.dart';
 import '../data/image_picker_photo_picker.dart';
@@ -23,6 +24,10 @@ final profileRepositoryProvider = Provider<ProfileRepository>((ref) => ref.watch
 
 final avatarRepositoryProvider = Provider<AvatarRepository>(
   (ref) => AvatarRepositoryImpl(api: ref.watch(apiClientProvider), uploads: ref.watch(fileUploadClientProvider)),
+);
+
+final accountDeletionRepositoryProvider = Provider<AccountDeletionRepository>(
+  (ref) => AccountDeletionRepositoryImpl(api: ref.watch(apiClientProvider), sessions: ref.watch(sessionStoreProvider)),
 );
 
 final photoPickerProvider = Provider<PhotoPicker>((ref) => ImagePickerPhotoPicker());

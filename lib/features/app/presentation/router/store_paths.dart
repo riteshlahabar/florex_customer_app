@@ -6,8 +6,8 @@ final _orderNumber = RegExp(r'^[A-Za-z0-9-]{3,40}$');
 /// Pages of the website that have no place in the app, so an address of one is
 /// never read as the name of a CMS page.
 const _websiteOnly = {
-  'admin', 'api', 'build', 'checkout', 'images', 'login', 'logout', 'payment', 'payments', 'register', 'signup',
-  'storage', 'up', 'webhooks', //
+  'admin', 'api', 'build', 'checkout', 'delete-account', 'images', 'login', 'logout', 'payment', 'payments', 'register',
+  'signup', 'storage', 'up', 'webhooks', //
 };
 
 /// The app's page for a path of the FLOREX website, or null when there is none.

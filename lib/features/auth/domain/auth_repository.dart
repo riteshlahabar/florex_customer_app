@@ -46,3 +46,13 @@ abstract interface class AvatarRepository {
 
   Future<User> removeAvatar();
 }
+
+/// Deleting the signed-in customer's own account.
+abstract interface class AccountDeletionRepository {
+  /// Sends a code on WhatsApp to the account's number. Refused with
+  /// `ACCOUNT_HAS_OPEN_ORDERS` while an order or a refund is open.
+  Future<OtpChallenge> requestDeletionCode();
+
+  /// Deletes the account and forgets the session on this device.
+  Future<void> deleteAccount(String code);
+}
