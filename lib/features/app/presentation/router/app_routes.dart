@@ -64,6 +64,7 @@ abstract final class Routes {
 
   /// Whether FLOREX has approved the account, and what to do if not.
   static const approval = '/account/approval';
+  static const deleteAccount = '/account/delete';
   static const addresses = '/account/addresses';
   static const addressNew = '/account/addresses/new';
   static String addressEdit(int id) => '/account/addresses/$id';
@@ -103,6 +104,7 @@ abstract final class RouteNames {
   static const orderDetails = 'orderDetails';
   static const profile = 'profile';
   static const approval = 'approval';
+  static const deleteAccount = 'deleteAccount';
   static const addresses = 'addresses';
   static const addressForm = 'addressForm';
   static const notifications = 'notifications';

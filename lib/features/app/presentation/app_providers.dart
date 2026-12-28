@@ -15,7 +15,7 @@ final bootstrapProvider = FutureProvider<AppBootstrap>(
   (ref) => ref.watch(appRepositoryProvider).bootstrap(),
 );
 
-/// Whether this build must or may update. The splash screen reads this.
+/// Whether this build must or may update.
 final versionStatusProvider = FutureProvider<VersionStatus>((ref) async {
   final config = ref.watch(appConfigProvider);
   final bootstrap = await ref.watch(bootstrapProvider.future);

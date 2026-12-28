@@ -2,37 +2,74 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/presentation/widgets/florex_buttons.dart';
+import '../../../../core/presentation/widgets/florex_form.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../auth/presentation/price_access_providers.dart';
 import '../catalog_providers.dart';
 import '../shop_filters.dart';
+import 'price_range_fields.dart';
 
 /// The filter sheet behind the shop's "Filters" button: colour swatches and
-/// the in-stock switch. Applying is immediate - the grid is keyed by the
-/// query, so it reloads as soon as a filter changes.
+/// the in-stock switch, which apply at once - the grid is keyed by the query,
+/// so it reloads as soon as a filter changes - and, for a customer who may see
+/// prices, the price range, which applies with "Show flowers".
 Future<void> showFilterSheet(BuildContext context) => showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       builder: (_) => const _FilterSheet(),
     );
 
-class _FilterSheet extends ConsumerWidget {
+class _FilterSheet extends ConsumerStatefulWidget {
   const _FilterSheet();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_FilterSheet> createState() => _FilterSheetState();
+}
+
+class _FilterSheetState extends ConsumerState<_FilterSheet> {
+  final _form = GlobalKey<FlorexFormState>();
+  late final PriceRangeController _prices;
+
+  @override
+  void initState() {
+    super.initState();
+    final filters = ref.read(shopFiltersProvider);
+    _prices = PriceRangeController(minPaise: filters.minPaise, maxPaise: filters.maxPaise);
+  }
+
+  @override
+  void dispose() {
+    _prices.dispose();
+    super.dispose();
+  }
+
+  void _show() {
+    if (ref.read(priceAccessProvider).isOpen) {
+      if (_form.currentState?.validateAndReveal() == false) return;
+      ref
+          .read(shopFiltersProvider.notifier)
+          .setPriceRange(minPaise: _prices.minPaise, maxPaise: _prices.maxPaise);
+    }
+    Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final showsPrices = ref.watch(priceAccessProvider.select((access) => access.isOpen));
     final filters = ref.watch(shopFiltersProvider);
     final notifier = ref.read(shopFiltersProvider.notifier);
     final colours = ref.watch(coloursProvider);
 
     return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
+      // Scrolls, and keeps clear of the keyboard: the price is typed.
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
           AppDimens.gutter,
           AppDimens.gapLg,
           AppDimens.gutter,
-          AppDimens.gapLg,
+          AppDimens.gapLg + MediaQuery.viewInsetsOf(context).bottom,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -79,6 +116,7 @@ class _FilterSheet extends ConsumerWidget {
                 ),
             },
             const SizedBox(height: AppDimens.gapLg),
+            if (showsPrices) FlorexForm(key: _form, child: PriceRangeFields(controller: _prices)),
             SwitchListTile.adaptive(
               value: filters.availableOnly,
               onChanged: notifier.setAvailableOnly,
@@ -107,7 +145,7 @@ class _FilterSheet extends ConsumerWidget {
                   child: PrimaryButton(
                     label: 'Show flowers',
                     height: AppDimens.buttonHeightSm,
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: _show,
                   ),
                 ),
               ],

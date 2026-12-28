@@ -7,6 +7,9 @@ abstract interface class ContentRepository {
   Future<List<HomeSection>> home();
   Future<ContentPage> page(String slug);
   Future<List<FaqGroup>> faqs();
+
+  /// The website footer's customer service links: delivery, policies...
+  Future<List<MenuItem>> serviceLinks();
 }
 
 /// The contact form - a write, kept apart from the read-only content.

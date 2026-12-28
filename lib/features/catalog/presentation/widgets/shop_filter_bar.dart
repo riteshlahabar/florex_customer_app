@@ -88,7 +88,8 @@ class _Toolbar extends ConsumerWidget {
     final notifier = ref.read(shopFiltersProvider.notifier);
     final showsPrices = ref.watch(priceAccessProvider.select((access) => access.isOpen));
     final sorts = ProductSort.values.where((sort) => showsPrices || !sort.isByPrice);
-    final activeCount = filters.colourIds.length + (filters.availableOnly ? 1 : 0);
+    final activeCount =
+        filters.colourIds.length + (filters.availableOnly ? 1 : 0) + (filters.hasPriceRange ? 1 : 0);
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 9),

@@ -1,6 +1,11 @@
-# Copy to android/key.properties (gitignored) and fill in real values.
-# storeFile is resolved relative to android/app/.
-storeFile=../florex-upload.jks
+# Copy to android/key.properties (gitignored) and fill in your own values there.
+# Never put real values in this file. How to make the key: ARCHITECTURE.md ->
+# Release signing.
+#
+# storeFile: the .jks file, as a full path with forward slashes
+# (C:/keys/florex-upload.jks) or relative to android/app/. Keep it outside the
+# project.
+storeFile=CHANGE_ME
 storePassword=CHANGE_ME
 keyAlias=florex-upload
 keyPassword=CHANGE_ME

@@ -39,7 +39,13 @@ provider.
 
 | Seam | Interface | Current binding | Replace with |
 |---|---|---|---|
-| Push token | `PushTokenProvider` | `NoPushTokenProvider` | FCM implementation |
+| Push token | `PushTokenProvider` | `NoPushTokenProvider` | FCM implementation (needs `firebase_core` and `firebase_messaging`, waiting for the owner's approval) |
+
+Push is otherwise ready: the token is registered after sign-in and removed at sign-out, and
+`notificationTarget` (`router/notification_target.dart`) already turns a notification's action into a
+page. An FCM tap handler only has to pass it `{type: action_type, order_number: action_order_number}`
+from the message and open the answer with `goTo`. Ask for the notification permission when the customer
+has a reason to say yes (after an order), never at the first start.
 
 ## Navigation
 
@@ -69,6 +75,42 @@ Tapping a tab uses `go`, never `push`, so the bar leaves a pushed screen rather
 than stacking another copy of the tab on top of it. `FlorexNavigation.goTo`
 (`router/navigation.dart`) makes the same distinction for in-page links.
 
+### Links from outside the app
+
+A tapped `https://<store>/product/red-roses` opens the app on that product. Flutter hands the whole
+address to go_router; `appRedirect` (`router/app_redirect.dart`) runs on every navigation:
+
+1. `deepLinkLocation` accepts only `https` and the store's own host (`AppConfig.linkHost`, the API's
+   host) and reads only the **path**; a query string or fragment is dropped, so a link can carry no
+   token, code or onward page. Anything else opens Home.
+2. `routeForStorePath` (`router/store_paths.dart`) is the one map from website paths to routes, used by
+   admin-authored links and policy links too. It never answers a checkout page.
+3. `accessRedirect` then guards the page as always: an order asks a guest to sign in and comes back, and
+   the server answers "not found" for another customer's order.
+
+While the saved session is still being read, a page that needs one waits on the splash screen (`/`).
+
+Android claims `/shop`, `/categories`, `/offers`, `/product/`, `/category/` and `/account/orders` in its
+manifest; iOS reads the same list from the website (`Content\Support\AppLinks`). Never claim staff,
+checkout, payment or account-deletion pages: they belong in the browser. Links open the app only after
+the website serves the two `/.well-known` files, which need the signing fingerprint and Apple team id in
+the backend `.env` (`APP_LINK_ANDROID_SHA256`, `APP_LINK_APPLE_TEAM_ID`).
+
+If the website moves to another host, change all three: `FLOREX_API_BASE_URL`, `florexLinkHost` in
+`android/gradle.properties`, `FLOREX_LINK_HOST` in `ios/Flutter/App.xcconfig`.
+
+### Before the app: update and introduction
+
+`StartGate` (above the router, so a link is still followed afterwards) shows, in this order:
+
+- `UpdateRequiredScreen` when the build is older than `versions.<platform>.minimum`. There is no way past it.
+- the introduction, once per phone. Words, pictures and the on/off switch are the admin's **Mobile app**
+  settings (`app.intro_*`). No connection within four seconds: the app opens and tries again next start.
+
+A build older than `latest` gets `UpdateBanner` on Home instead, until "Later". The update button opens
+the store address from the server, only if it is a Google Play or App Store page, through
+`ExternalLinkOpener` - a small channel in `MainActivity.kt` and `AppDelegate.swift`, so no package.
+
 ## Auth and session
 
 1. `SignInScreen` → `OtpViewModel.submitDetails(phone, signUp:)` → `POST /auth/otp/send`.
@@ -86,6 +128,16 @@ than stacking another copy of the tab on top of it. `FlorexNavigation.goTo`
 5. On a 401, `RefreshInterceptor` refreshes once for all concurrent calls; on a failed refresh, or a 401 on the replayed call, it clears the session and `SessionExpirySignal` drops the app to guest.
 6. Customer data follows the session: every customer-scoped view-model (addresses, orders, current orders, wishlist, notifications, profile, profile photo) watches `sessionKeyProvider` (the signed-in user id) in `build`, so sign-out, expiry or another account signing in drops the previous customer's data.
 
+### Deleting the account
+
+Both stores require it inside the app. Profile > `DeleteAccountScreen` (`/account/delete`, needs a session):
+what goes and what stays (`DeletionSummary`, the same lists as the website's `/delete-account`), then
+`AccountDeletionViewModel`: `POST /me/deletion/code` sends a WhatsApp code to the account's own number, and
+`POST /me/deletion` with the code deletes it. The app never sends a number or an account id. An open order or
+refund is refused with `ACCOUNT_HAS_OPEN_ORDERS`, and the screen offers the orders. On success
+`AccountDeletionRepositoryImpl` clears the token and `SessionViewModel.accountDeleted` drops the app to guest,
+without `/auth/logout`: the server has already ended every session.
+
 ## Approval and prices
 
 FLOREX approves a customer before they see prices or buy. `PriceAccess`
@@ -99,6 +151,8 @@ FLOREX approves a customer before they see prices or buy. `PriceAccess`
 - The status is asked again when the app comes back to the screen (`SessionRefresher`), on
   pull to refresh, and when any call answers `APPROVAL_REQUIRED` (`ApprovalInterceptor`),
   which also opens the status screen.
+- The price filter (`PriceRangeFields`, whole rupees on screen, paise in `ProductQuery`) is drawn and applied only
+  while prices are open; `ShopFilters` drops a price range and a price sort when they close.
 - The profile form asks for the business details only while the status is `info_requested`.
 
 ## Cart
@@ -190,8 +244,23 @@ gitignored; never commit them.
 3. Build with the script above, then check the signer:
    `apksigner verify --print-certs build/app/outputs/flutter-apk/app-release.apk`.
 
-Without `android/key.properties` the build still works but falls back to the
-**debug** key and prints a warning: fine on a test phone, never for a store upload.
+Without `android/key.properties` a release build stops and says why. It never falls back to the debug key.
+
+Give the script a higher build number for every store upload: `-BuildNumber 2`, or `BUILD_NUMBER=2` before the
+`.sh`. Without it the one in `pubspec.yaml` is used.
+
+### iOS signing
+
+`ios/Flutter/App.xcconfig` is included by the debug and release settings. It names the entitlements
+(`Runner/Runner.entitlements`: associated domains; push is added with the Firebase packages) and the link host, and reads the optional
+`ios/Flutter/Signing.xcconfig` (gitignored). On the Mac, copy `Signing.xcconfig.example` to it and put in the
+Apple team id. In the Apple account, switch on Push Notifications and Associated Domains for
+`com.florex.customer`. No iOS build has been made yet: it needs a Mac.
+
+### Store forms
+
+- Account deletion link for Google Play: `https://<store>/delete-account`.
+- App Store asks about export compliance (encryption) on upload; the owner answers it.
 
 The main manifest sets `android:allowBackup="false"` and
 `android:fullBackupContent="false"`, so the session token in secure storage is

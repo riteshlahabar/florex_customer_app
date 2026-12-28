@@ -29,8 +29,9 @@ lib/
     error/                  Failure (sealed), ErrorCode, ErrorMapper
     json/                   JsonReader extension (typed field access)
     network/                ApiClient interface, DioApiClient, interceptors, refresh
+    platform/               ExternalLinkOpener (opens the app store)
     presentation/           runMutation, PagedNotifier, retry policy
-    storage/                SecureStore, SessionStore, CartTokenStore
+    storage/                SecureStore, SessionStore, CartTokenStore, IntroStore
     types/                  Money, ServerDate, AppVersion
   features/<feature>/
     domain/                 models + repository INTERFACES (pure Dart, no Dio, no Riverpod)
@@ -102,6 +103,8 @@ providers, never its `data/`.
 - Logging is debug-only and prints method, path and status — never headers,
   bodies, tokens, email addresses or sign-in codes.
 - Path segments built from input are validated first (order number, slug, PIN) so nothing odd reaches a URL.
+- A link from outside is untrusted: only `deepLinkLocation` reads it, https and the store's host only, path
+  only. New website paths go into `routeForStorePath`; never one that leads to checkout or skips a guard.
 - The guest cart token is accepted only if it is 40 alphanumeric characters, and is sent only on `/cart*`.
 - On a 401 the token is refreshed once (single-flight) and the call replayed; a failed refresh clears the session and signs out.
 - The client never decides prices or payment success: totals come from the

@@ -7,6 +7,7 @@ import '../../../../core/presentation/widgets/search_field.dart';
 import '../../../../core/theme/app_dimens.dart';
 import '../../../app/presentation/router/app_routes.dart';
 import '../../../app/presentation/router/navigation.dart';
+import '../../../app/presentation/widgets/update_banner.dart';
 import '../../../auth/presentation/session_view_model.dart';
 import '../../../auth/presentation/widgets/profile_avatar_button.dart';
 import '../../domain/home_section.dart';
@@ -45,6 +46,7 @@ class HomeScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.only(bottom: AppDimens.gapXl),
           children: [
+            const UpdateBanner(),
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppDimens.gutter,

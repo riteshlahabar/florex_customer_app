@@ -15,8 +15,10 @@ import '../network/interceptors/refresh_interceptor.dart';
 import '../network/interceptors/safe_log_interceptor.dart';
 import '../network/session_expiry.dart';
 import '../network/token_refresher.dart';
+import '../platform/external_link_opener.dart';
 import '../storage/cart_token_store.dart';
 import '../storage/flutter_secure_store.dart';
+import '../storage/intro_store.dart';
 import '../storage/secure_store.dart';
 import '../storage/session_store.dart';
 
@@ -34,6 +36,10 @@ final secureStoreProvider = Provider<SecureStore>((ref) => FlutterSecureStore())
 final sessionStoreProvider = Provider<SessionStore>((ref) => SecureSessionStore(ref.watch(secureStoreProvider)));
 
 final cartTokenStoreProvider = Provider<CartTokenStore>((ref) => SecureCartTokenStore(ref.watch(secureStoreProvider)));
+
+final introStoreProvider = Provider<IntroStore>((ref) => SecureIntroStore(ref.watch(secureStoreProvider)));
+
+final externalLinkOpenerProvider = Provider<ExternalLinkOpener>((ref) => const PlatformLinkOpener());
 
 final sessionExpiryProvider = Provider<SessionExpirySignal>((ref) {
   final signal = SessionExpirySignal();

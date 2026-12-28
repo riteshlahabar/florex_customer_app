@@ -5,8 +5,8 @@ import '../../../../core/presentation/widgets/toast.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../app/presentation/router/app_routes.dart';
 import '../../../app/presentation/router/navigation.dart';
+import '../../../app/presentation/router/notification_target.dart';
 import '../../domain/app_notification.dart';
 import '../notifications_view_model.dart';
 
@@ -15,23 +15,6 @@ class NotificationRow extends ConsumerWidget {
   const NotificationRow({required this.notification, super.key});
 
   final AppNotification notification;
-
-  /// The notification's `action` is server data: only shapes this app knows
-  /// are followed, and an order number is checked before it reaches a URL.
-  String? get _target {
-    final action = notification.action;
-    final number = action['order_number'];
-    return switch (action['type']) {
-      'order' when number is String && RegExp(r'^[A-Za-z0-9-]{3,40}$').hasMatch(number) =>
-        Routes.orderOf(number),
-      'orders' => Routes.orders,
-      'wishlist' => Routes.wishlist,
-      'cart' => Routes.cart,
-      'account' => Routes.approval,
-      'shop' || 'products' => Routes.shop,
-      _ => null,
-    };
-  }
 
   IconData get _icon => switch (notification.event) {
         final String event when event.startsWith('order') => Icons.receipt_long_outlined,
@@ -48,7 +31,7 @@ class NotificationRow extends ConsumerWidget {
           await ref.read(notificationsViewModelProvider.notifier).markRead(notification.id);
       if (context.mounted && failure != null) showFailureToast(context, failure);
     }
-    final target = _target;
+    final target = notificationTarget(notification.action);
     if (target != null && context.mounted) context.goTo(target);
   }
 

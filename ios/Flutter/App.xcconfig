@@ -1,0 +1,15 @@
+// Settings of the FLOREX app itself, included by Debug.xcconfig and
+// Release.xcconfig.
+
+// The website whose links open in the app, as in FLOREX_API_BASE_URL and
+// florexLinkHost in android/gradle.properties. Used by Runner.entitlements.
+FLOREX_LINK_HOST = florex.turnkeyinfotech.live
+
+// What the app may do on iOS: open the website's links. Push notifications are
+// added here (aps-environment) together with the Firebase packages.
+CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements
+
+// The Apple team that signs the app: copy Signing.xcconfig.example to
+// Signing.xcconfig (gitignored) and fill it in. Optional, so the project still
+// opens and runs in the simulator without it.
+#include? "Signing.xcconfig"

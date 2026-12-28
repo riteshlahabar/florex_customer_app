@@ -35,6 +35,10 @@ class AppConfig {
   final String apiBaseUrl;
   final String appVersion;
 
+  /// The website whose links open in the app: the one the API is part of. The
+  /// Android and iOS projects name it too (see ARCHITECTURE.md -> Navigation).
+  String get linkHost => Uri.parse(apiBaseUrl).host;
+
   /// `android` or `ios` - the values `/devices` and `/app/version` use.
   final String platform;
   final Duration connectTimeout;

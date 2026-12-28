@@ -14,56 +14,33 @@ class ShopFilters extends Notifier<ProductQuery> {
   ProductQuery build() {
     final showsPrices = ref.watch(priceAccessProvider.select((access) => access.isOpen));
     final current = stateOrNull ?? const ProductQuery();
-    // A price sort does not outlive the right to see prices.
-    return current.sort.isByPrice && !showsPrices ? _sortedBy(current, ProductSort.featured) : current;
-  }
-
-  static ProductQuery _sortedBy(ProductQuery query, ProductSort sort) => ProductQuery(
-        search: query.search,
-        sort: sort,
-        categoryId: query.categoryId,
-        colourIds: query.colourIds,
-        availableOnly: query.availableOnly,
-      );
-
-  void setCategory(int? categoryId) => state = ProductQuery(
-        search: state.search,
-        sort: state.sort,
-        categoryId: categoryId,
-        colourIds: state.colourIds,
-        availableOnly: state.availableOnly,
-      );
-
-  void setSearch(String? term) => state = ProductQuery(
-        search: term == null || term.trim().isEmpty ? null : term.trim(),
-        sort: state.sort,
-        categoryId: state.categoryId,
-        colourIds: state.colourIds,
-        availableOnly: state.availableOnly,
-      );
-
-  void setSort(ProductSort sort) => state = _sortedBy(state, sort);
-
-  void toggleColour(int colourId) {
-    final colours = state.colourIds.contains(colourId)
-        ? state.colourIds.where((id) => id != colourId).toList(growable: false)
-        : [...state.colourIds, colourId];
-    state = ProductQuery(
-      search: state.search,
-      sort: state.sort,
-      categoryId: state.categoryId,
-      colourIds: colours,
-      availableOnly: state.availableOnly,
+    if (showsPrices) return current;
+    // Nothing about prices outlives the right to see them.
+    return current.copyWith(
+      sort: current.sort.isByPrice ? ProductSort.featured : null,
+      minPaise: () => null,
+      maxPaise: () => null,
     );
   }
 
-  void setAvailableOnly(bool value) => state = ProductQuery(
-        search: state.search,
-        sort: state.sort,
-        categoryId: state.categoryId,
-        colourIds: state.colourIds,
-        availableOnly: value,
+  void setCategory(int? categoryId) => state = state.copyWith(categoryId: () => categoryId);
+
+  void setSearch(String? term) =>
+      state = state.copyWith(search: () => term == null || term.trim().isEmpty ? null : term.trim());
+
+  void setSort(ProductSort sort) => state = state.copyWith(sort: sort);
+
+  void toggleColour(int colourId) => state = state.copyWith(
+        colourIds: state.colourIds.contains(colourId)
+            ? state.colourIds.where((id) => id != colourId).toList(growable: false)
+            : [...state.colourIds, colourId],
       );
+
+  void setAvailableOnly(bool value) => state = state.copyWith(availableOnly: value);
+
+  /// From and to, either of them open.
+  void setPriceRange({int? minPaise, int? maxPaise}) =>
+      state = state.copyWith(minPaise: () => minPaise, maxPaise: () => maxPaise);
 
   void clear() => state = const ProductQuery();
 
@@ -73,6 +50,7 @@ class ShopFilters extends Notifier<ProductQuery> {
       state.categoryId != null ||
       state.colourIds.isNotEmpty ||
       state.availableOnly ||
+      state.hasPriceRange ||
       (state.search?.isNotEmpty ?? false);
 }
 
