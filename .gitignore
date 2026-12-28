@@ -53,4 +53,5 @@ app.*.map.json
 *.jks
 *.keystore
 android/local.properties
+ios/Flutter/Signing.xcconfig
 .claude/settings.local.json

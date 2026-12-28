@@ -8,14 +8,26 @@ plugins {
 }
 
 // Release signing reads android/key.properties (gitignored; copy
-// key.properties.example and see ARCHITECTURE.md -> Android build). Without
-// it a release build falls back to the debug key with a warning, so a local
-// release build still works - but such an APK must never be shipped.
+// key.properties.example and see ARCHITECTURE.md -> Release signing). A release
+// build without it stops with the reason: it never falls back to the debug key.
 val keystorePropertiesFile = rootProject.file("key.properties")
 val keystoreProperties = Properties()
-val hasReleaseKeystore = keystorePropertiesFile.exists()
-if (hasReleaseKeystore) {
+if (keystorePropertiesFile.exists()) {
     FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
+}
+
+fun signingValue(name: String): String? =
+    keystoreProperties.getProperty(name)?.trim()?.takeUnless { it.isEmpty() || it == "CHANGE_ME" }
+
+// Names what is wrong, never a value.
+val releaseSigningProblem: String? = run {
+    val missing = listOf("storeFile", "storePassword", "keyAlias", "keyPassword").filter { signingValue(it) == null }
+    when {
+        !keystorePropertiesFile.exists() -> "android/key.properties is missing"
+        missing.isNotEmpty() -> "android/key.properties has no value for ${missing.joinToString()}"
+        !file(signingValue("storeFile")!!).exists() -> "the file named by storeFile in android/key.properties was not found"
+        else -> null
+    }
 }
 
 android {
@@ -40,28 +52,30 @@ android {
     }
 
     signingConfigs {
-        if (hasReleaseKeystore) {
+        if (releaseSigningProblem == null) {
             create("release") {
-                storeFile = file(keystoreProperties.getProperty("storeFile"))
-                storePassword = keystoreProperties.getProperty("storePassword")
-                keyAlias = keystoreProperties.getProperty("keyAlias")
-                keyPassword = keystoreProperties.getProperty("keyPassword")
+                storeFile = file(signingValue("storeFile")!!)
+                storePassword = signingValue("storePassword")
+                keyAlias = signingValue("keyAlias")
+                keyPassword = signingValue("keyPassword")
             }
         }
     }
 
     buildTypes {
         release {
-            signingConfig = if (hasReleaseKeystore) {
-                signingConfigs.getByName("release")
-            } else {
-                logger.warn(
-                    "WARNING: android/key.properties not found - this release build " +
-                        "is signed with the DEBUG key. Do not ship it.",
-                )
-                signingConfigs.getByName("debug")
-            }
+            signingConfig = if (releaseSigningProblem == null) signingConfigs.getByName("release") else null
         }
+    }
+}
+
+// Stops before anything is compiled. Debug and profile builds are not affected.
+gradle.taskGraph.whenReady {
+    if (releaseSigningProblem != null && hasTask("${project.path}:preReleaseBuild")) {
+        throw GradleException(
+            "This release build cannot be signed: $releaseSigningProblem. " +
+                "See ARCHITECTURE.md -> Release signing. For a test phone use a debug or profile build.",
+        )
     }
 }
 
