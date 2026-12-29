@@ -13,7 +13,8 @@ import 'package:go_router/go_router.dart';
 import 'screen_api.dart';
 
 /// The whole app - real router, real view-models - over a fake API, on a
-/// tall phone-sized view so a screen's content is laid out without scrolling.
+/// tall phone-sized view so a screen's content is laid out without scrolling;
+/// `height` makes it taller for the longest pages.
 class AppHarness {
   AppHarness._(this.container);
 
@@ -30,10 +31,11 @@ class AppHarness {
     ApiClient? api,
     bool signedIn = true,
     List<Override> overrides = const [],
+    double height = 1800,
   }) async {
     tester.view
       ..devicePixelRatio = 1
-      ..physicalSize = const Size(430, 1800);
+      ..physicalSize = Size(430, height);
     addTearDown(tester.view.reset);
 
     final store = InMemorySecureStore();

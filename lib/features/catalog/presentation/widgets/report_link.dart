@@ -17,7 +17,14 @@ class ReportLink extends ConsumerWidget {
   final String? text;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => InkWell(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final label = ref.watch(questionCopyProvider).reportLink;
+
+    // Its own node: without it a screen reader reads the whole review as the link.
+    return Semantics(
+      container: true,
+      button: true,
+      child: InkWell(
         onTap: () => openSignedIn(
           context,
           Routes.reportOf(content),
@@ -27,10 +34,12 @@ class ReportLink extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Text(
-            ref.watch(questionCopyProvider).reportLink,
+            label,
             style: AppText.micro.copyWith(decoration: TextDecoration.underline),
-            semanticsLabel: '${ref.watch(questionCopyProvider).reportLink} this ${content.target.name}',
+            semanticsLabel: '$label this ${content.target.name}',
           ),
         ),
-      );
+      ),
+    );
+  }
 }

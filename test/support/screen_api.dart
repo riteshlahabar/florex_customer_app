@@ -80,18 +80,6 @@ class ScreenApi implements ApiClient {
         'The bouquet looked exactly like the photograph and lasted more than a week.',
   };
 
-  static const _questions = [
-    {
-      'id': 9,
-      'question': 'How long do these flowers stay fresh in a vase at home in the summer?',
-      'author': 'Priya D.',
-      'asked_on': '10-12-2026',
-      'answer': 'Five to seven days, when you change the water every day.',
-      'answered_on': '11-12-2026',
-    },
-    {'id': 8, 'question': 'Can I add a card?', 'author': 'Asha K.', 'asked_on': '09-12-2026', 'answer': null},
-  ];
-
   static const _faqs = [
     {'id': 1, 'question': 'Can I choose a delivery time for my order?', 'answer': 'Yes, choose a slot at checkout.'},
   ];
@@ -262,7 +250,7 @@ class ScreenApi implements ApiClient {
             },
           ], _page),
         '/notifications/unread-count' => ok({'unread_count': 12}),
-        _ when path.startsWith('/products/') && path.endsWith('/questions') => ok(_questions, _page),
+        _ when path.startsWith('/products/') && path.endsWith('/questions') => ok(questionsJson, _page),
         _ when path.startsWith('/products/') => ok(_product),
         _ when path.startsWith('/content/pages/') => ok({'slug': 'about', 'title': 'About', 'body': '<p>FLOREX.</p>'}),
         _ when path.startsWith('/payments/') => ok(_order),

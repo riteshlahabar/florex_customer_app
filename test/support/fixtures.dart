@@ -101,4 +101,17 @@ final bypassedPaymentJson = <String, dynamic>{
 Map<String, dynamic> orderSummaryJson(String number) =>
     {'order_number': number, 'status': 'placed', 'status_label': 'Placed', 'total': money(49900), 'item_count': 1};
 
+/// Two published questions of a product, one of them answered.
+const questionsJson = [
+  {
+    'id': 9,
+    'question': 'How long do these flowers stay fresh in a vase at home in the summer?',
+    'author': 'Priya D.',
+    'asked_on': '10-12-2026',
+    'answer': 'Five to seven days, when you change the water every day.',
+    'answered_on': '11-12-2026',
+  },
+  {'id': 8, 'question': 'Can I add a card?', 'author': 'Asha K.', 'asked_on': '09-12-2026', 'answer': null},
+];
+
 ApiResponse ok(Object? data, [Map<String, dynamic> meta = const {}]) => ApiResponse(data: data, meta: meta);
