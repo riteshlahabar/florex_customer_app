@@ -78,6 +78,11 @@ class _ProductListingScreenState extends ConsumerState<ProductListingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Clearing the filters empties the search box too, or it would still name
+    // a search the list no longer uses.
+    ref.listen(shopFiltersProvider.select((filters) => filters.search), (_, search) {
+      if (search == null) _searchController.clear();
+    });
     final query = ref.watch(shopFiltersProvider);
     final list = ref.watch(productListViewModelProvider(query));
     final notifier = ref.read(productListViewModelProvider(query).notifier);
