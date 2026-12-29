@@ -14,6 +14,7 @@ import '../../../auth/presentation/price_access_providers.dart';
 import '../../../wishlist/presentation/saved_products.dart';
 import '../../domain/product_card.dart';
 import 'product_card_actions.dart';
+import 'stock_badge.dart';
 import 'stock_labels.dart';
 
 /// The listing card: tag, photo, heart, centred detail, VIEW / ADD TO CART.
@@ -173,14 +174,9 @@ class _Photo extends StatelessWidget {
               semanticLabel: product.name,
             ),
           ),
-          if (product.isFeatured)
+          if (product.isFeatured && product.stockLabel == null)
             const Positioned(left: 7, top: 8, child: TagBadge('Featured')),
-          if (product.notBuyableLabel case final String label)
-            Positioned(
-              left: 7,
-              top: 8,
-              child: TagBadge(label, color: AppColors.muted),
-            ),
+          Positioned(left: 7, top: 8, child: StockBadge(product)),
           Positioned(
             right: 7,
             top: 7,

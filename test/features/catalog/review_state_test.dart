@@ -76,7 +76,12 @@ void main() {
       ('rejected', 'YOU REVIEWED THIS PRODUCT'),
     ]) {
       testWidgets('a $status review reads "$label" and cannot be sent again', (tester) async {
-        final app = await AppHarness.open(tester, Routes.productOf(_slug), api: _StatusApi(myReviewStatus: status));
+        final app = await AppHarness.open(
+          tester,
+          Routes.productOf(_slug),
+          api: _StatusApi(myReviewStatus: status),
+          height: 3600,
+        );
 
         await tester.ensureVisible(find.text(label));
         await tester.pump();
@@ -90,7 +95,7 @@ void main() {
     }
 
     testWidgets('no review yet offers one', (tester) async {
-      await AppHarness.open(tester, Routes.productOf(_slug), api: _StatusApi());
+      await AppHarness.open(tester, Routes.productOf(_slug), api: _StatusApi(), height: 3600);
 
       await tester.ensureVisible(_writeButton);
       expect(_writeButton, findsOneWidget);
@@ -98,7 +103,7 @@ void main() {
     });
 
     testWidgets('a guest is offered a review', (tester) async {
-      await AppHarness.open(tester, Routes.productOf(_slug), api: _StatusApi(), signedIn: false);
+      await AppHarness.open(tester, Routes.productOf(_slug), api: _StatusApi(), signedIn: false, height: 3600);
 
       await tester.ensureVisible(_writeButton);
       expect(_writeButton, findsOneWidget);

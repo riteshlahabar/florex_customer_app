@@ -5,9 +5,11 @@ import '../../../../core/presentation/widgets/panels.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../domain/content_report.dart';
 import '../../domain/product.dart';
 import '../../domain/product_card.dart';
 import '../../domain/review.dart';
+import 'report_link.dart';
 
 /// "Product contains", "Description" and "Care instructions" as the design's
 /// hairline accordion. A section the product has no copy for is left out.
@@ -112,6 +114,7 @@ class OfferStrip extends StatelessWidget {
 /// The reviews block: the headline score, then the approved reviews.
 class ProductReviews extends StatelessWidget {
   const ProductReviews({
+    required this.productSlug,
     required this.rating,
     required this.reviews,
     required this.approvedCount,
@@ -119,6 +122,7 @@ class ProductReviews extends StatelessWidget {
     super.key,
   });
 
+  final String productSlug;
   final Rating rating;
   final List<Review> reviews;
   final int approvedCount;
@@ -147,7 +151,7 @@ class ProductReviews extends StatelessWidget {
             else ...[
               RatingRow(rating: rating.average, ratingCount: rating.count, starSize: 11),
               const SizedBox(height: AppDimens.gapMd),
-              for (final review in reviews) _ReviewRow(review: review),
+              for (final review in reviews) _ReviewRow(productSlug: productSlug, review: review),
             ],
             if (action case final Widget action) ...[
               const SizedBox(height: AppDimens.gapMd),
@@ -159,8 +163,9 @@ class ProductReviews extends StatelessWidget {
 }
 
 class _ReviewRow extends StatelessWidget {
-  const _ReviewRow({required this.review});
+  const _ReviewRow({required this.productSlug, required this.review});
 
+  final String productSlug;
   final Review review;
 
   @override
@@ -185,6 +190,10 @@ class _ReviewRow extends StatelessWidget {
                 if (review.postedOn case final date?) date.display,
               ].join(' · '),
               style: AppText.micro,
+            ),
+            ReportLink(
+              content: (productSlug: productSlug, target: ReportTarget.review, id: review.id),
+              text: review.body,
             ),
           ],
         ),

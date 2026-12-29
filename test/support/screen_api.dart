@@ -158,9 +158,24 @@ class ScreenApi implements ApiClient {
       'images': <Object>[],
       'colours': _colours,
       'price_from': money(149900),
+      'flower_type': 'Hybrid tea rose and Asiatic lily',
+      'variety': 'Taj Mahal',
+      'grade': 'Premium',
+      'labels': ['seasonal', 'popular', 'best_selling'],
+      'stock_status': 'low_stock',
       'variants': [
         for (final (i, name) in ['One dozen stems', 'Two dozen stems', 'Deluxe'].indexed)
-          {'id': i, 'name': name, 'sku': 'S$i', 'price': money(149900), 'mrp': money(189900), 'discount_percent': 21},
+          {
+            'id': i,
+            'name': name,
+            'sku': 'S$i',
+            'price': money(149900),
+            'mrp': money(189900),
+            'discount_percent': 21,
+            // Any quantity of the first two; Deluxe from 10, in steps of 5.
+            if (i == 2) ...{'min_quantity': 10, 'quantity_step': 5, 'max_quantity': 95, 'stems_per_pack': 12},
+            if (i == 2) 'stock_status': 'low_stock',
+          },
       ],
     },
     'related': _cards,
@@ -235,6 +250,7 @@ class ScreenApi implements ApiClient {
             },
           ], _page),
         '/notifications/unread-count' => ok({'unread_count': 12}),
+        _ when path.startsWith('/products/') && path.endsWith('/questions') => ok(questionsJson, _page),
         _ when path.startsWith('/products/') => ok(_product),
         _ when path.startsWith('/content/pages/') => ok({'slug': 'about', 'title': 'About', 'body': '<p>FLOREX.</p>'}),
         _ when path.startsWith('/payments/') => ok(_order),

@@ -12,20 +12,18 @@ class CartRepositoryImpl implements CartRepository, CartMerger {
   final ApiClient _api;
   final CartTokenStore _tokens;
 
-  static const _maxQuantity = 99;
-
   @override
   Future<Cart> get({String? pincode}) async =>
       Cart.fromJson((await _api.get('/cart', query: {'pincode': ?pincode})).object);
 
   @override
-  Future<Cart> add(int variantId, {int quantity = 1}) async => Cart.fromJson(
-        (await _api.post('/cart/items', body: {'variant_id': variantId, 'quantity': _clamp(quantity)})).object,
+  Future<Cart> add(int variantId, {required int quantity}) async => Cart.fromJson(
+        (await _api.post('/cart/items', body: {'variant_id': variantId, 'quantity': quantity})).object,
       );
 
   @override
   Future<Cart> updateQuantity(int lineId, int quantity) async =>
-      Cart.fromJson((await _api.patch('/cart/items/$lineId', body: {'quantity': _clamp(quantity)})).object);
+      Cart.fromJson((await _api.patch('/cart/items/$lineId', body: {'quantity': quantity})).object);
 
   @override
   Future<Cart> remove(int lineId) async => Cart.fromJson((await _api.delete('/cart/items/$lineId')).object);
@@ -48,6 +46,4 @@ class CartRepositoryImpl implements CartRepository, CartMerger {
     // The guest cart no longer exists; a stale token must not be sent again.
     await _tokens.clear();
   }
-
-  int _clamp(int quantity) => quantity.clamp(1, _maxQuantity);
 }

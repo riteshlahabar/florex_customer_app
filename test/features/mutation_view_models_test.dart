@@ -14,6 +14,7 @@ import 'package:customer_florex_app/features/cart/domain/cart.dart';
 import 'package:customer_florex_app/features/cart/domain/cart_repository.dart';
 import 'package:customer_florex_app/features/cart/presentation/cart_line_view_model.dart';
 import 'package:customer_florex_app/features/cart/presentation/cart_providers.dart';
+import 'package:customer_florex_app/features/cart/presentation/cart_view_model.dart';
 import 'package:customer_florex_app/features/catalog/domain/catalog_repository.dart';
 import 'package:customer_florex_app/features/catalog/domain/product_detail.dart';
 import 'package:customer_florex_app/features/catalog/presentation/catalog_providers.dart';
@@ -98,6 +99,34 @@ void main() {
       expect(failure, isNull);
       expect(container.read(quickAddViewModelProvider), isEmpty);
       verify(() => cart.add(any(), quantity: 1)).called(1);
+    });
+
+    test('adds the smallest quantity it is sold in, then one step more', () async {
+      final product = (await ScreenApi().get('/products/red-roses')).object;
+      final detail = ProductDetail.fromJson({
+        ...product,
+        'product': {
+          ...product['product'] as Map<String, dynamic>,
+          'variants': [
+            {'id': 3, 'name': 'Bunch', 'sku': 'S3', 'min_quantity': 10, 'quantity_step': 7, 'max_quantity': 94},
+          ],
+        },
+      });
+      when(() => catalog.product(any())).thenAnswer((_) async => detail);
+      when(() => cart.get(pincode: any(named: 'pincode'))).thenAnswer((_) async => const Cart.empty());
+      // The server's cart after the first add: variant 3, ten of it.
+      when(() => cart.add(3, quantity: any(named: 'quantity')))
+          .thenAnswer((_) async => Cart.fromJson(cartJson(itemCount: 10)));
+      container.listen(cartViewModelProvider, (_, _) {});
+      await container.read(sessionViewModelProvider.future);
+      await container.read(cartViewModelProvider.future);
+      final vm = container.read(quickAddViewModelProvider.notifier);
+
+      expect(await vm.add('red-roses'), isNull);
+      verify(() => cart.add(3, quantity: 10)).called(1);
+
+      expect(await vm.add('red-roses'), isNull);
+      verify(() => cart.add(3, quantity: 7)).called(1);
     });
 
     test('a second tap while the first is travelling adds nothing more', () async {

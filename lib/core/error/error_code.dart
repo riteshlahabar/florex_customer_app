@@ -33,9 +33,15 @@ abstract final class ErrorCode {
 
   /// Carries `error.available`: how many the server can still supply (0 = none).
   static const outOfStock = 'OUT_OF_STOCK';
+
+  /// Under the variant's minimum quantity, or between two steps.
+  static const quantityNotAllowed = 'QUANTITY_NOT_ALLOWED';
   static const couponInvalid = 'COUPON_INVALID';
   static const reviewAlreadySubmitted = 'REVIEW_ALREADY_SUBMITTED';
   static const invalidReviewRating = 'INVALID_REVIEW_RATING';
+
+  /// One report per customer for each review, question or answer.
+  static const alreadyReported = 'ALREADY_REPORTED';
   static const invalidContactTopic = 'INVALID_CONTACT_TOPIC';
   static const priceChanged = 'PRICE_CHANGED';
   static const illegalStatusTransition = 'ILLEGAL_STATUS_TRANSITION';

@@ -4,7 +4,9 @@ import 'cart.dart';
 /// delivery charge to the totals preview.
 abstract interface class CartRepository {
   Future<Cart> get({String? pincode});
-  Future<Cart> add(int variantId, {int quantity = 1});
+
+  /// [quantity] follows the variant's `QuantityRule`; the server refuses any other.
+  Future<Cart> add(int variantId, {required int quantity});
   Future<Cart> updateQuantity(int lineId, int quantity);
   Future<Cart> remove(int lineId);
   Future<Cart> clear();

@@ -77,7 +77,7 @@ void main() {
 
   testWidgets('a review sent from the product page thanks the customer and the button changes', (tester) async {
     final api = _ReviewApi();
-    final app = await AppHarness.open(tester, Routes.productOf(_slug), api: api);
+    final app = await AppHarness.open(tester, Routes.productOf(_slug), api: api, height: 3600);
 
     await _tap(tester, _writeButton);
     expect(app.location, '${Routes.review}/$_slug');
@@ -112,7 +112,7 @@ void main() {
     final api = _ReviewApi(
       refusal: const BusinessRuleFailure(ErrorCode.reviewAlreadySubmitted, 'REVIEW_ALREADY_SUBMITTED'),
     );
-    final app = await AppHarness.open(tester, Routes.productOf(_slug), api: api);
+    final app = await AppHarness.open(tester, Routes.productOf(_slug), api: api, height: 3600);
 
     await _tap(tester, _writeButton);
     await _fill(tester);

@@ -2,9 +2,12 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/json/json_reader.dart';
 import '../../../core/types/money.dart';
+import '../../../core/types/quantity_rule.dart';
 import '../../../core/types/sale_unit.dart';
 import 'category.dart';
 import 'product_card.dart';
+import 'product_label.dart';
+import 'stock_status.dart';
 
 @immutable
 class ProductImage {
@@ -28,8 +31,11 @@ class ProductVariant {
     this.discountPercent = 0,
     this.isDefault = false,
     this.isInStock = true,
+    this.isLowStock = false,
     this.imageUrls = const [],
     this.unit = SaleUnit.piece,
+    this.quantityRule = QuantityRule.any,
+    this.stemsPerPack,
   });
 
   factory ProductVariant.fromJson(Map<String, dynamic> json) => ProductVariant(
@@ -42,8 +48,11 @@ class ProductVariant {
         isDefault: json.flag('is_default'),
         // Owner decision: a missing is_in_stock means in stock. Keep this default.
         isInStock: json.flagOr('is_in_stock', fallback: true),
+        isLowStock: isLowStockIn(json),
         imageUrls: _imageUrls(json),
         unit: SaleUnit.fromJson(json),
+        quantityRule: QuantityRule.fromJson(json),
+        stemsPerPack: json.intOrNull('stems_per_pack'),
       );
 
   /// `images` in order (up to five); missing or malformed means none. An API
@@ -69,9 +78,15 @@ class ProductVariant {
 
   /// Missing means in stock.
   final bool isInStock;
+  final bool isLowStock;
 
   /// What one of this variant is (bundle, kg...); missing means a piece.
   final SaleUnit unit;
+
+  final QuantityRule quantityRule;
+
+  /// The stems in one unit, when staff filled it in.
+  final int? stemsPerPack;
 }
 
 /// The full product, as the product page needs it.
@@ -86,6 +101,10 @@ class Product {
     required this.isAvailable,
     this.description,
     this.careInstructions,
+    this.flowerType,
+    this.variety,
+    this.grade,
+    this.labels = const [],
     this.contains = const [],
     this.images = const [],
     this.variants = const [],
@@ -94,6 +113,7 @@ class Product {
     this.mrp,
     this.discountPercent = 0,
     this.isInStock = true,
+    this.isLowStock = false,
   });
 
   factory Product.fromJson(Map<String, dynamic> json) => Product(
@@ -103,6 +123,10 @@ class Product {
         sku: json.str('sku'),
         description: json.strOrNull('description'),
         careInstructions: json.strOrNull('care_instructions'),
+        flowerType: json.strOrNull('flower_type'),
+        variety: json.strOrNull('variety'),
+        grade: json.strOrNull('grade'),
+        labels: ProductLabel.listFrom(json['labels']),
         contains: (json['contains'] as List?)?.whereType<String>().toList(growable: false) ?? const [],
         images: json.list('images', ProductImage.fromJson),
         variants: json.list('variants', ProductVariant.fromJson),
@@ -114,6 +138,7 @@ class Product {
         isAvailable: json.flag('is_available'),
         // Owner decision: a missing is_in_stock means in stock. Keep this default.
         isInStock: json.flagOr('is_in_stock', fallback: true),
+        isLowStock: isLowStockIn(json),
       );
 
   final int id;
@@ -122,6 +147,12 @@ class Product {
   final String sku;
   final String? description;
   final String? careInstructions;
+
+  /// What the flower is, as far as staff filled it in.
+  final String? flowerType;
+  final String? variety;
+  final String? grade;
+  final List<ProductLabel> labels;
   final List<String> contains;
   final List<ProductImage> images;
   final List<ProductVariant> variants;
@@ -134,6 +165,9 @@ class Product {
 
   /// False when every active variant is sold out. Missing means in stock.
   final bool isInStock;
+
+  /// True when no variant has plenty.
+  final bool isLowStock;
 
   /// Whether [variant] (or, with none chosen, the product) is in stock.
   bool isInStockFor(ProductVariant? variant) => variant?.isInStock ?? isInStock;

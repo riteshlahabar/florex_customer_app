@@ -14,7 +14,7 @@ import '../../../auth/presentation/price_access_providers.dart';
 import '../../../wishlist/presentation/saved_products.dart';
 import '../../domain/product_card.dart';
 import 'product_card_actions.dart';
-import 'stock_labels.dart';
+import 'stock_badge.dart';
 
 /// The home-screen card: square photo, heart, name, category, price and a
 /// small "ADD +" - or, for whoever may not see prices, the way to them.
@@ -76,12 +76,7 @@ class _ProductMiniCardState extends ConsumerState<ProductMiniCard> with ProductC
                   top: 8,
                   child: WishHeart(isSaved: isSaved, isBusy: _isSaving, onPressed: _save),
                 ),
-                if (_product.notBuyableLabel case final String label)
-                  Positioned(
-                    left: 0,
-                    top: 8,
-                    child: TagBadge(label, color: AppColors.muted),
-                  ),
+                Positioned(left: 0, top: 8, child: StockBadge(_product)),
               ],
             ),
             // Expanded, so the card fills the grid cell and the price row sits

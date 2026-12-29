@@ -11,6 +11,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../app/presentation/router/app_routes.dart';
 import '../../../app/presentation/router/navigation.dart';
 import '../../../auth/presentation/session_view_model.dart';
+import '../../domain/category.dart';
 import '../../domain/product_card.dart';
 import '../catalog_providers.dart';
 import '../product_list_view_models.dart';
@@ -62,7 +63,13 @@ class _ProductListingScreenState extends ConsumerState<ProductListingScreen> {
   }
 
   Future<void> _applySlug(String slug) async {
-    final categories = await ref.read(categoriesFlatProvider.future);
+    final List<Category> categories;
+    try {
+      categories = await ref.read(categoriesFlatProvider.future);
+    } on Object {
+      // The server refused the category list: the shop stays unfiltered.
+      return;
+    }
     if (!mounted) return;
     final match = categories.where((c) => c.slug == slug).firstOrNull;
     if (match != null) ref.read(shopFiltersProvider.notifier).setCategory(match.id);
@@ -78,6 +85,11 @@ class _ProductListingScreenState extends ConsumerState<ProductListingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Clearing the filters empties the search box too, or it would still name
+    // a search the list no longer uses.
+    ref.listen(shopFiltersProvider.select((filters) => filters.search), (_, search) {
+      if (search == null) _searchController.clear();
+    });
     final query = ref.watch(shopFiltersProvider);
     final list = ref.watch(productListViewModelProvider(query));
     final notifier = ref.read(productListViewModelProvider(query).notifier);

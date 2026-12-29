@@ -70,7 +70,11 @@ class AppDrawer extends ConsumerWidget {
           ),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.symmetric(vertical: AppDimens.gapMd),
+              // Clear of the phone's own navigation bar, or the last entry sits under it.
+              padding: EdgeInsets.only(
+                top: AppDimens.gapMd,
+                bottom: AppDimens.gapMd + MediaQuery.paddingOf(context).bottom,
+              ),
               children: [
                 const _GroupLabel('MY ORDERS'),
                 DrawerMenuItem(

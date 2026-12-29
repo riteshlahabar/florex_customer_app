@@ -31,14 +31,14 @@ void main() {
   });
 
   group('cart', () {
-    test('parses the cart and clamps quantities to 1..99', () async {
+    test('sends the quantity as asked and parses the cart', () async {
       when(() => api.post('/cart/items', body: any(named: 'body'))).thenAnswer((_) async => ok(cartJson()));
 
-      final cart = await CartRepositoryImpl(api, SecureCartTokenStore(store)).add(3, quantity: 500);
+      final cart = await CartRepositoryImpl(api, SecureCartTokenStore(store)).add(3, quantity: 15);
 
       expect(cart.totals.total.paise, 49900);
       expect(cart.lines.single.productName, 'Red Roses');
-      verify(() => api.post('/cart/items', body: {'variant_id': 3, 'quantity': 99})).called(1);
+      verify(() => api.post('/cart/items', body: {'variant_id': 3, 'quantity': 15})).called(1);
     });
 
     test('merging the guest cart clears the token; with no token nothing is sent', () async {
