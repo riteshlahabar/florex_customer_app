@@ -1,3 +1,5 @@
+import '../../../catalog/domain/content_report.dart';
+
 /// Every route path and name in one place, so no screen builds a URL by hand.
 ///
 /// Paths are deep-linkable: a product is `/product/<slug>`, an order is
@@ -37,6 +39,18 @@ abstract final class Routes {
         path: '$review/${Uri.encodeComponent(slug)}',
         queryParameters: productName == null ? null : {'name': productName},
       ).toString();
+
+  /// `/question/:slug?name=<product name>`: asking about one product.
+  static const question = '/question';
+  static String questionOf(String slug, {String? productName}) => Uri(
+        path: '$question/${Uri.encodeComponent(slug)}',
+        queryParameters: productName == null ? null : {'name': productName},
+      ).toString();
+
+  /// `/report/:slug/:target/:id`: reporting a review, a question or an answer.
+  static const report = '/report';
+  static String reportOf(ReportedContent content) =>
+      '$report/${Uri.encodeComponent(content.productSlug)}/${content.target.name}/${content.id}';
 
   /// `/category/:slug`: one category's flowers, pushed over the screen it
   /// was tapped on so Back returns there.
@@ -94,6 +108,8 @@ abstract final class RouteNames {
   static const category = 'category';
   static const product = 'product';
   static const review = 'review';
+  static const question = 'question';
+  static const report = 'report';
   static const checkout = 'checkout';
   static const checkoutAddress = 'checkoutAddress';
   static const checkoutAddressForm = 'checkoutAddressForm';

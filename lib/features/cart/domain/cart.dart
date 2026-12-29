@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/json/json_reader.dart';
 import '../../../core/types/money.dart';
+import '../../../core/types/quantity_rule.dart';
 import '../../../core/types/sale_unit.dart';
 
 @immutable
@@ -21,6 +22,9 @@ class CartLine {
     this.currentUnitPrice,
     this.isInStock = true,
     this.unit = SaleUnit.piece,
+    this.quantityRule = QuantityRule.any,
+    this.isQuantityAllowed = true,
+    this.stemsPerPack,
   });
 
   factory CartLine.fromJson(Map<String, dynamic> json) {
@@ -44,6 +48,9 @@ class CartLine {
       // not send it). Keep this default.
       isInStock: json.flagOr('is_in_stock', fallback: true),
       unit: SaleUnit.from([variant, json]),
+      quantityRule: QuantityRule.fromJson(variant),
+      isQuantityAllowed: json.flagOr('is_quantity_allowed', fallback: true),
+      stemsPerPack: variant?.intOrNull('stems_per_pack'),
     );
   }
 
@@ -63,6 +70,15 @@ class CartLine {
 
   /// The variant's unit; missing means a piece.
   final SaleUnit unit;
+
+  final QuantityRule quantityRule;
+
+  /// False when the minimum or the step changed after the line was added: it
+  /// needs a new quantity before checkout.
+  final bool isQuantityAllowed;
+
+  /// The stems in one unit, when staff filled it in.
+  final int? stemsPerPack;
 }
 
 /// A preview, not a bill: the server recalculates at placement.
@@ -138,6 +154,8 @@ class Cart {
   /// A line whose variant sold out after it was added.
   bool get hasOutOfStockItems => lines.any((line) => !line.isInStock);
 
-  /// Checkout waits until every line can be delivered and is in stock.
-  bool get canCheckout => !hasUnavailableItems && !hasOutOfStockItems;
+  /// Checkout waits until every line can be delivered, is in stock and has a
+  /// quantity it is sold in.
+  bool get canCheckout =>
+      !hasUnavailableItems && !hasOutOfStockItems && lines.every((line) => line.isQuantityAllowed);
 }

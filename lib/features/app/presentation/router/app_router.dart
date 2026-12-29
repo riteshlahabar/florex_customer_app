@@ -11,7 +11,6 @@ import '../../../catalog/presentation/screens/categories_screen.dart';
 import '../../../catalog/presentation/screens/offers_screen.dart';
 import '../../../catalog/presentation/screens/product_details_screen.dart';
 import '../../../catalog/presentation/screens/product_listing_screen.dart';
-import '../../../catalog/presentation/screens/review_form_screen.dart';
 import '../../../catalog/presentation/screens/search_screen.dart';
 import '../../../content/presentation/screens/home_screen.dart';
 import '../../../delivery/presentation/screens/delivery_schedule_screen.dart';
@@ -31,6 +30,7 @@ import 'account_routes.dart';
 import 'app_redirect.dart';
 import 'app_routes.dart';
 import 'auth_routes.dart';
+import 'feedback_routes.dart';
 import 'guarded_routes.dart';
 
 /// The app's single router.
@@ -116,17 +116,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           child: ProductDetailsScreen(slug: state.pathParameters['slug']!),
         ),
       ),
-      GoRoute(
-        path: '${Routes.review}/:slug',
-        name: RouteNames.review,
-        builder: (_, state) => NavScaffold(
-          tab: NavTab.shop,
-          child: ReviewFormScreen(
-            productSlug: state.pathParameters['slug']!,
-            productName: state.uri.queryParameters['name'],
-          ),
-        ),
-      ),
+      ...feedbackRoutes,
 
       // Checkout.
       GoRoute(

@@ -3,26 +3,29 @@ import 'package:flutter/material.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_dimens.dart';
 import '../../theme/app_text_styles.dart';
+import '../../types/quantity_rule.dart';
 
-/// The minus / count / plus control on a cart line.
+/// The minus / count / plus control on the product page and on a cart line.
 ///
-/// It only reports intent; the cart view-model decides what the quantity
-/// becomes, because the server owns the stock rules. While [isBusy] the
-/// buttons are inert so a fast double tap cannot queue two writes.
+/// It moves by the steps of [rule], between its minimum and its largest
+/// quantity. It only reports intent: the server owns the stock rules. While
+/// [isBusy] the buttons are inert so a fast double tap cannot queue two writes.
 class QuantityStepper extends StatelessWidget {
   const QuantityStepper({
     required this.quantity,
     required this.onChanged,
-    this.min = 1,
-    this.max = 99,
+    this.rule = QuantityRule.any,
+    this.canIncrease = true,
     this.isBusy = false,
     super.key,
   });
 
   final int quantity;
   final ValueChanged<int> onChanged;
-  final int min;
-  final int max;
+  final QuantityRule rule;
+
+  /// False for a line that has sold out: it can only go down.
+  final bool canIncrease;
   final bool isBusy;
 
   @override
@@ -37,7 +40,7 @@ class QuantityStepper extends StatelessWidget {
             _StepButton(
               icon: Icons.remove,
               tooltip: 'Decrease quantity',
-              onPressed: isBusy || quantity <= min ? null : () => onChanged(quantity - 1),
+              onPressed: isBusy || quantity <= rule.min ? null : () => onChanged(rule.decrease(quantity)),
             ),
             SizedBox(
               width: 32,
@@ -61,7 +64,8 @@ class QuantityStepper extends StatelessWidget {
             _StepButton(
               icon: Icons.add,
               tooltip: 'Increase quantity',
-              onPressed: isBusy || quantity >= max ? null : () => onChanged(quantity + 1),
+              onPressed:
+                  isBusy || !canIncrease || quantity >= rule.max ? null : () => onChanged(rule.increase(quantity)),
             ),
           ],
         ),

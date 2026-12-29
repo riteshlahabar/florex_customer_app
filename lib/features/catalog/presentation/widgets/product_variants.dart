@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_dimens.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../domain/product.dart';
+import 'stock_labels.dart';
 
 /// "Choose your bouquet": the variant tiles, three to a row.
 ///
@@ -139,6 +140,14 @@ class _VariantTile extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                     maxLines: 1,
+                  ),
+                ),
+              if (variant.isLowStock)
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    lowStockLabel,
+                    style: AppText.nano.copyWith(color: AppColors.amberInk, letterSpacing: 0),
                   ),
                 ),
             ],

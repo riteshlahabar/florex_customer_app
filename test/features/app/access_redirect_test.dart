@@ -51,7 +51,14 @@ void main() {
     String? go(String to, PriceAccess access) => accessRedirect(uri: Uri.parse(to), access: access);
 
     test('a guest goes to sign-in from a page that needs a session, which is remembered', () {
-      for (final page in [Routes.profile, Routes.approval, '/orders/FX1', '/checkout/payment']) {
+      for (final page in [
+        Routes.profile,
+        Routes.approval,
+        '/orders/FX1',
+        '/checkout/payment',
+        '/question/red-roses',
+        '/report/red-roses/answer/9',
+      ]) {
         final target = Uri.parse(go(page, const PriceAccess.guest())!);
         expect(target.path, Routes.signIn);
         expect(returnToOf(target), page);

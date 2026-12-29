@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/presentation/widgets/price_line.dart';
+import '../../../../core/presentation/widgets/quantity_note.dart';
 import '../../../../core/presentation/widgets/quantity_stepper.dart';
 import '../../../../core/presentation/widgets/remote_image.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -117,10 +118,11 @@ class _Details extends StatelessWidget {
           QuantityStepper(
             quantity: line.quantity,
             onChanged: onQuantityChanged,
-            // A sold-out line can only go down, never up.
-            max: line.isInStock ? 99 : line.quantity,
+            rule: line.quantityRule,
+            canIncrease: line.isInStock,
             isBusy: isBusy,
           ),
+          QuantityNote(rule: line.quantityRule, unit: line.unit, stemsPerPack: line.stemsPerPack),
           if (line.priceChanged && line.currentUnitPrice != null)
             _Flag(
               'Price is now ${line.unit.price(line.currentUnitPrice!)}; the new price applies at checkout.',
@@ -135,7 +137,9 @@ class _Details extends StatelessWidget {
             const _Flag(
               'Out of Stock — remove it to continue.',
               colour: AppColors.danger,
-            ),
+            )
+          else if (!line.isQuantityAllowed)
+            const _Flag('Please change this quantity before checkout.', colour: AppColors.danger),
         ],
       );
 }

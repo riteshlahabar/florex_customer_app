@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../core/presentation/widgets/florex_buttons.dart';
-import '../../../../core/presentation/widgets/toast.dart';
 import '../../../app/presentation/router/app_routes.dart';
-import '../../../auth/presentation/session_view_model.dart';
+import '../../../app/presentation/router/open_signed_in.dart';
 import '../../domain/review.dart';
 import '../submitted_reviews.dart';
 
@@ -42,25 +40,18 @@ class WriteReviewButton extends ConsumerWidget {
   /// The small card button, for an order line; otherwise a full-width one.
   final bool isCompact;
 
-  Future<void> _open(BuildContext context, WidgetRef ref) async {
-    final router = GoRouter.of(context);
-    final form = Routes.reviewOf(productSlug, productName: productName);
-    if (ref.read(isSignedInProvider)) {
-      await router.push(form);
-      return;
-    }
-
-    showToast(context, 'Please sign in to write a review.');
-    await router.push(Routes.signIn);
-    if (context.mounted && ref.read(isSignedInProvider)) await router.push(form);
-  }
+  Future<void> _open(BuildContext context) => openSignedIn(
+        context,
+        Routes.reviewOf(productSlug, productName: productName),
+        prompt: 'Please sign in to write a review.',
+      );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isSentNow = ref.watch(submittedReviewsProvider).contains(productSlug);
     final label = reviewedLabel ?? (isSentNow ? 'Review submitted' : 'Write a review');
     final isSubmitted = reviewedLabel != null || isSentNow;
-    final onPressed = isSubmitted ? null : () => _open(context, ref);
+    final onPressed = isSubmitted ? null : () => _open(context);
 
     return isCompact
         ? CardActionButton(label: label, onPressed: onPressed)

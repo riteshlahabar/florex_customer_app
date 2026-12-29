@@ -16,6 +16,8 @@ const _protectedPrefixes = <String>[
   Routes.deleteAccount,
   Routes.addresses,
   Routes.review,
+  Routes.question,
+  Routes.report,
 ];
 
 /// Whether [uri] is one of the app pages that need a session.

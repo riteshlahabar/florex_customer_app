@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/error/error_code.dart';
 import '../../../core/error/failure.dart';
 import '../../../core/presentation/async_value_x.dart';
 import '../../../core/presentation/mutation.dart';
@@ -37,10 +38,18 @@ class CartViewModel extends AsyncNotifier<Cart> {
     return _apply(() => _repo.get(pincode: pincode));
   }
 
-  Future<Failure?> add(int variantId, {int quantity = 1}) => _apply(() => _repo.add(variantId, quantity: quantity));
+  Future<Failure?> add(int variantId, {required int quantity}) => _apply(() => _repo.add(variantId, quantity: quantity));
 
-  Future<Failure?> setQuantity(int lineId, int quantity) =>
-      quantity < 1 ? remove(lineId) : _apply(() => _repo.updateQuantity(lineId, quantity));
+  Future<Failure?> setQuantity(int lineId, int quantity) async {
+    if (quantity < 1) return remove(lineId);
+    final failure = await _apply(() => _repo.updateQuantity(lineId, quantity));
+    if (failure case BusinessRuleFailure(code: ErrorCode.quantityNotAllowed)) {
+      // The minimum or the step changed since the cart was read; without the
+      // new ones the next step would be refused too.
+      if (ref.mounted) await _apply(() => _repo.get(pincode: _pincode));
+    }
+    return failure;
+  }
 
   Future<Failure?> remove(int lineId) => _apply(() => _repo.remove(lineId));
 
