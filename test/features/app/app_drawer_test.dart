@@ -1,4 +1,5 @@
 import 'package:customer_florex_app/features/app/presentation/widgets/drawer/app_drawer.dart';
+import 'package:customer_florex_app/features/app/presentation/widgets/drawer/drawer_menu_item.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -54,6 +55,22 @@ void main() {
 
     final drawerLeft = tester.getTopLeft(find.byType(AppDrawer)).dx;
     expect(drawerLeft, greaterThan(0), reason: 'an end drawer starts right of the screen edge');
+  });
+
+  testWidgets('the last entry can be scrolled clear of the phone\'s navigation bar', (tester) async {
+    const bar = 48.0;
+    tester.view
+      ..padding = const FakeViewPadding(bottom: bar)
+      ..viewPadding = const FakeViewPadding(bottom: bar);
+    await AppHarness.open(tester, '/home', height: 640);
+    await openMenu(tester);
+
+    final menu = find.descendant(of: find.byType(AppDrawer), matching: find.byType(ListView));
+    await tester.drag(menu, const Offset(0, -2000));
+    await AppHarness.settle(tester);
+
+    final signOut = find.widgetWithText(DrawerMenuItem, 'Sign out');
+    expect(tester.getBottomLeft(signOut).dy, lessThanOrEqualTo(640 - bar));
   });
 
   testWidgets('an entry closes the drawer, opens its screen, and Back returns', (tester) async {
